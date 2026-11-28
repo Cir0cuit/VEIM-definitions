@@ -121,6 +121,8 @@ EOL_PRODUCTS = {
     "fedora_atomic": "fedora",
     "fedora_spins": "fedora",
     "fedora_labs": "fedora",
+    # Fedora 45 built no Robotics Lab; 44 is its newest image.
+    ("fedora_labs", "robotics"): None,
     "almalinux": "almalinux",
     "rocky": "rocky-linux",
     "oracle": "oracle-linux",
