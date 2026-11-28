@@ -49,10 +49,12 @@ class ArtixRecipe(DistroRecipe):
         if not found:
             raise ScrapeError(self.name, f"no current {sub} ISO listed on download.artixlinux.org")
         ver = max(found, key=int)
-        h = found[ver]
-        url = h if h.startswith("http") else f"https://download.artixlinux.org/iso/{h}"
-        fname = h.split("/")[-1]
-        sha256 = published_sha256(session, url.rsplit("/", 1)[0] + "/sha256sums", fname, self.name)
+        fname = found[ver].split("/")[-1]
+        # The page links most release images on mirror3, which answered 403
+        # to GitHub's runners; this host holds every /iso/ release image the
+        # page links, and the checksums for them.
+        url = f"https://download.artixlinux.org/iso/{fname}"
+        sha256 = published_sha256(session, "https://download.artixlinux.org/iso/sha256sums", fname, self.name)
         return DownloadInfo(version=ver, url=url, filename=fname, sha256=sha256)
 
 

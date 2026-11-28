@@ -35,7 +35,9 @@ _A = "https://download.artixlinux.org"
 ARTIX_LINKS = (
     f"{_A}/iso/artix-plasma-openrc-20260407-x86_64.iso",
     "https://mirror3.artixlinux.org/iso/artix-plasma-openrc-20251230-x86_64.iso",
-    f"{_A}/iso/artix-plasma-openrc-20260813-x86_64.iso",
+    # The page links most release images on mirror3; the recipe downloads them
+    # and reads their checksums from download.artixlinux.org.
+    "https://mirror3.artixlinux.org/iso/artix-plasma-openrc-20260813-x86_64.iso",
     # Test builds, newer than the release and in other directories.
     f"{_A}/weekly-iso/artix-plasma-openrc-20261001-x86_64.iso",
     "https://iso.artixlinux.org/testing-iso/artix-plasma-openrc-20261002-x86_64.iso",
