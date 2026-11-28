@@ -4,6 +4,11 @@ name: Mirrors
 # weekly, so a broken scraper shows up before a user meets it. A failure names
 # the distribution, and GitHub emails the failed run to the repository owner.
 # Fix it here and push: the fix reaches users at their next start.
+#
+# Mirrors have bad hours: a compose folder not synced yet, a snapshot replaced
+# mid-sweep, a host refusing one runner's address. So what fails is resolved
+# again 20 minutes later on a fresh runner, and only what fails both times
+# fails the run. A broken recipe fails both times.
 
 on:
   schedule:
@@ -17,6 +22,8 @@ jobs:
   sweep:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      failed: ${{ steps.failed.outputs.tests }}
 
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +43,61 @@ jobs:
         run: pip install requests pytest
 
       - name: Resolve every edition against its mirror
+        id: sweep
+        continue-on-error: true
         working-directory: definitions
         env:
           VEIM_SRC: ${{ github.workspace }}/veim
         run: pytest -m network -v
+
+      # A failure that recorded no failed test (pytest crashed, the cache is
+      # missing) fails here, rather than skipping the retry and passing.
+      - name: List what failed
+        id: failed
+        if: steps.sweep.outcome == 'failure'
+        working-directory: definitions
+        run: |
+          python - >> "$GITHUB_OUTPUT" <<'EOF'
+          import json, sys
+          with open(".pytest_cache/v/cache/lastfailed") as fh:
+              failed = list(json.load(fh))
+          if not failed:
+              sys.exit("pytest failed but recorded no failed test")
+          print("tests=" + json.dumps(failed))
+          EOF
+          echo "::warning::The first pass failed; resolving those again in 20 minutes on a fresh runner"
+
+  retry:
+    needs: sweep
+    if: needs.sweep.outputs.failed != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Give the mirrors 20 minutes
+        run: sleep 1200
+
+      - uses: actions/checkout@v7
+        with:
+          path: definitions
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Cir0cuit/VEIM
+          path: veim
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: pip install requests pytest
+
+      - name: Resolve what failed, again
+        working-directory: definitions
+        env:
+          VEIM_SRC: ${{ github.workspace }}/veim
+          FAILED: ${{ needs.sweep.outputs.failed }}
+        run: |
+          mapfile -t tests < <(python -c 'import json, os; print("\n".join(json.loads(os.environ["FAILED"])))')
+          pytest -m network -v "${tests[@]}"
