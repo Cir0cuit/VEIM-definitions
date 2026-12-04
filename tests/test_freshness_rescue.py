@@ -109,11 +109,13 @@ SHREDOS_037_JSON = _release("v2024.02.2_26.0_x86-64_0.37", *[
 
 NETBOOT = "https://api.github.com/repos/netbootxyz/netboot.xyz/releases/latest"
 NETBOOT_SUMS = "https://github.com/x/releases/download/3.0.3/netboot.xyz-sha256-checksums.txt"
-NETBOOT_JSON = _release("3.0.3", "netboot.xyz-arm64.efi", "netboot.xyz-sb.iso", "netboot.xyz.iso",
+NETBOOT_JSON = _release("3.0.3", "netboot.xyz-arm64.efi", "netboot.xyz-sb-arm64.iso", "netboot.xyz-sb.iso",
+                        "netboot.xyz.iso", "netboot.xyz-legacy.iso", "netboot.xyz-legacy.efi",
                         "netboot.xyz-snp.efi", "netboot.xyz.efi", "netboot.xyz-snponly.efi",
                         "netboot.xyz-sha256-checksums.txt")
 NETBOOT_SUMS_TXT = "".join(f"{_hash('nb', n, 64)}  {n}\n" for n in (
-    "netboot.xyz-sb.iso", "netboot.xyz.iso", "netboot.xyz.efi"))
+    "netboot.xyz-sb-arm64.iso", "netboot.xyz-sb.iso", "netboot.xyz-legacy.iso", "netboot.xyz.iso",
+    "netboot.xyz.efi"))
 
 # ------------------------------------------------------------ SystemRescue
 
@@ -197,7 +199,9 @@ CASES = {
         Case(pages={NETBOOT: NETBOOT_JSON, NETBOOT_SUMS: NETBOOT_SUMS_TXT}, flavor=f, newest="3.0.3",
              filename=name, newest_urls=(NETBOOT,))
         for f, name in (("standard", "netboot.xyz-3.0.3.iso"), ("efi", "netboot.xyz-3.0.3.efi"),
-                        ("snp", "netboot.xyz-snp-3.0.3.efi"))
+                        ("snp", "netboot.xyz-snp-3.0.3.efi"),
+                        ("sb-arm64", "netboot.xyz-sb-arm64-3.0.3.iso"),
+                        ("legacy", "netboot.xyz-legacy-3.0.3.iso"))
     ],
     "systemrescue": Case(pages={SYSRESC: SYSRESC_FEED, SYSRESC_SHA: "ab" * 32 + " *systemrescue-13.02-amd64.iso\n"},
                          flavor="standard", newest="13.02", filename="systemrescue-13.02-amd64.iso",

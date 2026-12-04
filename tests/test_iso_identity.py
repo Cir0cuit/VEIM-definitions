@@ -202,6 +202,8 @@ OFFICIAL = [
     ("netboot.xyz-3.0.3.efi", "netboot", "efi", "3.0.3"),
     ("netboot.xyz-snp-3.0.3.efi", "netboot", "snp", "3.0.3"),
     ("netboot.xyz-arm64-3.0.3.efi", "netboot", "arm64", "3.0.3"),
+    ("netboot.xyz-sb-arm64-3.0.3.iso", "netboot", "sb-arm64", "3.0.3"),
+    ("netboot.xyz-legacy-3.0.3.iso", "netboot", "legacy", "3.0.3"),
     ("proxmox-ve_9.2-1.iso", "proxmox", "installer", "9.2-1"),
     ("gparted-live-1.8.1-6-amd64.iso", "gparted", "standard", "1.8.1-6"),
     ("rescuezilla-2.6.2-64bit.noble.iso", "rescuezilla", "standard", "2.6.2"),
@@ -248,6 +250,7 @@ LEFT_ALONE = [
     "memtest.iso",
     "netboot.xyz-sb-3.0.3.efi",                     # no such edition: the ISO is the Secure Boot one
     "netboot.xyz-arm64-3.0.3.iso",                  # published, but not in the catalog
+    "netboot.xyz-legacy-3.0.3.efi",                 # published, but not in the catalog
     "shredos-2025.11_31_x86-64_v0.42_20260716_lite.img",  # an edition the catalog does not offer
     "shredos-2025.11_31_i686_v0.42_20260716_lite.img",
     "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only

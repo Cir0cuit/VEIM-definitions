@@ -156,11 +156,14 @@ class NetbootRecipe(DistroRecipe):
         FlavorInfo("efi", "UEFI (.efi)"),
         FlavorInfo("snp", "UEFI SNP (.efi)"),
         FlavorInfo("arm64", "ARM64 UEFI (.efi)"),
+        FlavorInfo("sb-arm64", "Secure Boot ARM64 ISO"),
+        FlavorInfo("legacy", "Legacy ISO (no USB NIC drivers)"),
     ]
 
     # flavor -> the part of upstream's name between "netboot.xyz" and the extension
     _ASSET = {"standard": ("", ".iso"), "sb": ("-sb", ".iso"), "efi": ("", ".efi"),
-              "snp": ("-snp", ".efi"), "arm64": ("-arm64", ".efi")}
+              "snp": ("-snp", ".efi"), "arm64": ("-arm64", ".efi"),
+              "sb-arm64": ("-sb-arm64", ".iso"), "legacy": ("-legacy", ".iso")}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         if flavor_id not in self._ASSET:
