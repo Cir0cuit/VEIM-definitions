@@ -125,6 +125,7 @@ _RULES: List[_Rule] = [
 
     _Rule("mint", rf"linuxmint-{V}-(?P<f>cinnamon|mate|xfce)-64bit\.iso",
           _same("cinnamon", "mate", "xfce")),
+    _Rule("mint", rf"lmde-{V}-cinnamon-64bit\.iso", "lmde"),
 
     _Rule("debian", rf"debian-{V}-amd64-netinst\.iso", "netinst"),
     _Rule("debian", rf"debian-live-{V}-amd64-(?P<f>gnome|kde|xfce|cinnamon|mate|lxqt|lxde|standard)\.iso",

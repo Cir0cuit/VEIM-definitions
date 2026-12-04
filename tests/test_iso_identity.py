@@ -80,6 +80,8 @@ OFFICIAL = [
     ("xubuntu-26.10-minimal-amd64.iso", "ubuntu", "xubuntu-minimal", "26.10"),
     ("xubuntu-26.04.1-minimal-amd64.iso", "ubuntu_lts", "xubuntu-minimal", "26.04.1"),
     ("linuxmint-22.3-cinnamon-64bit.iso", "mint", "cinnamon", "22.3"),
+    ("lmde-7-cinnamon-64bit.iso", "mint", "lmde", "7"),
+    ("lmde-6-cinnamon-64bit.iso", "mint", "lmde", "6"),
     ("debian-13.7.0-amd64-netinst.iso", "debian", "netinst", "13.7.0"),
     ("debian-live-13.7.0-amd64-kde.iso", "debian", "kde", "13.7.0"),
     ("debian-13.8.0-amd64-DVD-1.iso", "debian", "dvd", "13.8.0"),

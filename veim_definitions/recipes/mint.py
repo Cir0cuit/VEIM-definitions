@@ -11,13 +11,17 @@ class MintRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("cinnamon", "Cinnamon"),
         FlavorInfo("mate", "MATE"),
-        FlavorInfo("xfce", "Xfce")
+        FlavorInfo("xfce", "Xfce"),
+        FlavorInfo("lmde", "LMDE (Debian Edition)"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         target = flavor_id.lower()
         url = "https://www.linuxmint.com/download_all.php"
+        # LMDE shares the table, its rows based on Debian rather than Ubuntu,
+        # and numbered on its own (7 against 22.3).
+        lmde = target == "lmde"
 
         try:
             r = session.get(url, timeout=10)
@@ -25,21 +29,25 @@ class MintRecipe(DistroRecipe):
 
             versions = []
             for tds in table_rows(r.text):
-                if tds:
-                    v_candidate = tds[0]
-                    if re.match(r'^\d+(\.\d+)?$', v_candidate):
-                        versions.append(v_candidate)
+                if tds and re.match(r'^\d+(\.\d+)?$', tds[0]):
+                    if any(c.startswith("Debian") for c in tds[1:]) == lmde:
+                        versions.append(tds[0])
 
             versions.sort(key=version_key, reverse=True)
         except Exception as e:
             log.warning(f"[Mint] Failed scraping Mint download page: {e}")
             raise ScrapeError(self.name, f"could not read {url} ({e})")
         if not versions:
-            raise ScrapeError(self.name, f"no current {target} ISO listed in the Linux Mint stable tree")
+            tree = "LMDE" if lmde else "Linux Mint stable"
+            raise ScrapeError(self.name, f"no current {target} ISO listed in the {tree} tree")
 
         latest_ver = versions[0]
-        filename = f"linuxmint-{latest_ver}-{target}-64bit.iso"
-        folder = f"https://mirrors.edge.kernel.org/linuxmint/stable/{latest_ver}/"
+        if lmde:
+            filename = f"lmde-{latest_ver}-cinnamon-64bit.iso"
+            folder = "https://mirrors.edge.kernel.org/linuxmint/debian/"
+        else:
+            filename = f"linuxmint-{latest_ver}-{target}-64bit.iso"
+            folder = f"https://mirrors.edge.kernel.org/linuxmint/stable/{latest_ver}/"
         # The name is built, not read, so the mirror's checksum list is what
         # says the image exists: linuxmint.com can announce a release before
         # the mirror has it, and a release can drop an edition.
@@ -47,7 +55,8 @@ class MintRecipe(DistroRecipe):
             sums = session.get(folder + "sha256sum.txt", timeout=10)
             sums.raise_for_status()
         except Exception as e:
-            raise ScrapeError(self.name, f"could not read the Linux Mint {latest_ver} checksums ({e})")
+            release = f"{'LMDE' if lmde else 'Linux Mint'} {latest_ver}"
+            raise ScrapeError(self.name, f"could not read the {release} checksums ({e})")
         sha256 = sha256_in(sums.text, filename)
         if not sha256:
             raise ScrapeError(self.name, f"the mirror lists no {filename}")

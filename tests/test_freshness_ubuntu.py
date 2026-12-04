@@ -2,7 +2,8 @@
 
 Shapes captured from each project on 2026-10-06; version numbers are moved
 where a trap needs them (Debian 13.9.0 against 13.10.0, Q4OS 6.9 against
-6.10), so that a recipe sorting text, or taking the first or last link, fails.
+6.10, LMDE 9 against 10), so that a recipe sorting text, or taking the first
+or last link, fails.
 """
 import pytest
 
@@ -237,16 +238,20 @@ XU_PAGES = {
 
 MINT = "https://www.linuxmint.com/download_all.php"
 MINT_MIRROR = "https://mirrors.edge.kernel.org/linuxmint/stable/"
+LMDE_SUMS = "https://mirrors.edge.kernel.org/linuxmint/debian/sha256sum.txt"
 
 
 def _mint_rows(*releases):
-    """download_all.php: one row per edition, the version cell spanning them."""
+    """download_all.php: one row per edition, the version cell spanning them.
+    LMDE, on Debian, has a Cinnamon row alone."""
     rows = []
     for version, base in releases:
-        rows.append(f'<tr><td rowspan="3">{version}</td><td rowspan="3">Name</td>'
+        span = 1 if base.startswith("Debian") else 3
+        rows.append(f'<tr><td rowspan="{span}">{version}</td><td rowspan="{span}">Name</td>'
                     f'<td><a href="edition.php?id=1">Cinnamon </a></td>'
-                    f'<td rowspan="3">{base}</td><td rowspan="3">LTS</td></tr>')
-        rows += [f'<tr><td><a href="edition.php?id=2">{e} </a></td></tr>' for e in ("MATE", "Xfce")]
+                    f'<td rowspan="{span}">{base}</td><td rowspan="{span}">LTS</td></tr>')
+        if span == 3:
+            rows += [f'<tr><td><a href="edition.php?id=2">{e} </a></td></tr>' for e in ("MATE", "Xfce")]
     return ('<table><thead><tr><th>Version</th><th>Codename</th></tr></thead><tbody>'
             + "".join(rows) + "</tbody></table>")
 
@@ -256,11 +261,20 @@ def _mint_sums(version):
                    for i, e in enumerate(("cinnamon", "mate", "xfce")))
 
 
-# LMDE 7 is in the same table: "7" sorts above "22.3" as text.
-MINT_RELEASES = (("22.1", "Ubuntu Noble"), ("22.3", "Ubuntu Noble"), ("7", "Debian Trixie"),
-                 ("22.2", "Ubuntu Noble"), ("21.3", "Ubuntu Jammy"))
+def _lmde_sums(*names):
+    return "".join(f"{'%02x' % (0xa0 + i) * 32} *lmde-{n}.iso\n" for i, n in enumerate(names))
+
+
+# LMDE is in the same table: "7" and "9" sort above "22.3" as text, and LMDE's
+# own "9" above its "10". Its beta, numbered above, is on the mirror only.
+MINT_RELEASES = (("22.1", "Ubuntu Noble"), ("9", "Debian Forky"), ("22.3", "Ubuntu Noble"),
+                 ("10", "Debian Duke"), ("7", "Debian Trixie"), ("22.2", "Ubuntu Noble"),
+                 ("21.3", "Ubuntu Jammy"))
+LMDE_SUMS_PAGE = _lmde_sums("7-cinnamon-64bit", "9-cinnamon-32bit", "9-cinnamon-64bit",
+                            "11-cinnamon-64bit-beta", "10-cinnamon-64bit", "6-cinnamon-64bit")
 MINT_PAGES = {
     MINT: _mint_rows(*MINT_RELEASES),
+    LMDE_SUMS: LMDE_SUMS_PAGE,
     MINT_MIRROR + "22.3/sha256sum.txt": _mint_sums("22.3"),
     MINT_MIRROR + "22.2/sha256sum.txt": _mint_sums("22.2"),
     MINT_MIRROR + "22.1/sha256sum.txt": _mint_sums("22.1"),
@@ -464,6 +478,12 @@ CASES = {
              extra={"newer": ({MINT: _mint_rows(("23", "Ubuntu Resolute"), *MINT_RELEASES),
                                MINT_MIRROR + "23/sha256sum.txt": _mint_sums("23")}, "23")})
         for flavor in ("cinnamon", "xfce")
+    ] + [
+        Case(MINT_PAGES, "lmde", "10", "lmde-10-cinnamon-64bit.iso",
+             newest_urls=(MINT, LMDE_SUMS),
+             extra={"sha256": "a4" * 32,
+                    "newer": ({MINT: _mint_rows(("12", "Debian Next"), *MINT_RELEASES),
+                               LMDE_SUMS: LMDE_SUMS_PAGE + _lmde_sums("12-cinnamon-64bit")}, "12")}),
     ],
     "debian": [
         Case(_debian_pages(), "netinst", "13.10.0", "debian-13.10.0-amd64-netinst.iso",

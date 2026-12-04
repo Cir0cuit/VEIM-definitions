@@ -139,6 +139,8 @@ EOL_PRODUCTS = {
     "devuan": "devuan",
     "antix": "antix",
     "mint": "linuxmint",
+    # The site's LMDE cycles ("lmde7") are dropped; its numbers are the Ubuntu line's.
+    ("mint", "lmde"): None,
     "centos": "centos-stream",
     "freebsd": "freebsd",
     "nixos": "nixos",
