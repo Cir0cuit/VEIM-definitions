@@ -114,12 +114,16 @@ class SparkyRecipe(DistroRecipe):
             log.warning(f"[Sparky] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not reach sparkylinux.org ({e})")
 
-        # The pages link direct ISOs (archive.org) alongside SourceForge
-        # checksum/signature files; match the ISO itself and skip the .sig/.txt
-        # siblings that share the same stem.
-        found = re.findall(
-            rf'(https?://[^"\'\s<>]*?/(sparkylinux-({self.VERSION})-x86_64-{re.escape(target)}\.iso)'
-            rf'(?![.\w])[^"\'\s<>]*)', r.text)
+        # The pages link each image twice, the direct ISO on archive.org and
+        # SourceForge's /download page, beside its .sig, .allsums.txt and
+        # .torrent; only the ISO itself is a release.
+        links = hrefs(r.text)
+        found = {}
+        for h in links:
+            m = re.fullmatch(rf'sparkylinux-({self.VERSION})-x86_64-{re.escape(target)}\.iso',
+                             h.removesuffix("/download").rsplit("/", 1)[-1])
+            if m:
+                found.setdefault(m.group(1), []).append(h)
         if not found:
             raise ScrapeError(self.name, f"no current {target} ISO listed on {self.PAGE}")
 
@@ -127,9 +131,24 @@ class SparkyRecipe(DistroRecipe):
         # previous point release beside the new one lists either first. Of the
         # two links to one release, the direct ISO over SourceForge's
         # /download redirect.
-        url, fname, version = max(
-            found, key=lambda f: (version_key(f[2]), not f[0].endswith("/download")))
-        return DownloadInfo(version=version, url=url, filename=fname)
+        version = max(found, key=version_key)
+        url = max(found[version], key=lambda h: not h.endswith("/download"))
+        fname = url.removesuffix("/download").rsplit("/", 1)[-1]
+
+        # SourceForge keeps each image's checksums beside it, in the edition's
+        # folder (base, cli, kde, gameover...), which only the page's links
+        # there name. A browser User-Agent gets a Cloudflare challenge there
+        # instead of the file.
+        sha256 = ""
+        for h in links:
+            m = re.fullmatch(rf'https://sourceforge\.net/projects/sparkylinux/files/([\w.-]+)/'
+                             rf'{re.escape(fname)}(?:\.allsums\.txt)?/download', h)
+            if m:
+                sha256 = published_sha256(
+                    session, f"https://downloads.sourceforge.net/project/sparkylinux/{m.group(1)}/"
+                             f"{fname}.allsums.txt", fname, self.name, headers={"User-Agent": "curl/8.4.0"})
+                break
+        return DownloadInfo(version=version, url=url, filename=fname, sha256=sha256)
 
 
 class SparkyRollingRecipe(SparkyRecipe):

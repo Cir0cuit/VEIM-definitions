@@ -99,12 +99,24 @@ SPARKY_STABLE = SparkyRecipe.PAGE
 SPARKY_ROLLING = SparkyRollingRecipe.PAGE
 _IA, _SF = "https://archive.org/download/sparkylinux", "https://sourceforge.net/projects/sparkylinux/files"
 
+
+def _allsums(folder, fname, sha256):
+    """An image's .allsums.txt as SourceForge serves it, one section per hash."""
+    return {f"https://downloads.sourceforge.net/project/sparkylinux/{folder}/{fname}.allsums.txt":
+            f"# md5sum:\n{'0d' * 16}  {fname}\n\n# sha1sum:\n{'1e' * 20}  {fname}\n\n"
+            f"# sha256sum:\n{sha256}  {fname}\n\n# sha512sum:\n{'2f' * 64}  {fname}\n"}
+
+
+SPARKY_STABLE_SUM, SPARKY_MINIMALGUI_SUM, SPARKY_GAMEOVER_SUM = "7a" * 32, "3b" * 32, "c4" * 32
+
 SPARKY_STABLE_LINKS = (
     f"{_IA}/sparkylinux-8.9-x86_64-xfce.iso",
     f"{_SF}/xfce/sparkylinux-8.9-x86_64-xfce.iso/download",
+    f"{_SF}/xfce/sparkylinux-8.9-x86_64-xfce.iso.allsums.txt/download",
     f"{_IA}/sparkylinux-8.10-x86_64-xfce.iso",
     f"{_SF}/xfce/sparkylinux-8.10-x86_64-xfce.iso.sig/download",
     f"{_SF}/xfce/sparkylinux-8.10-x86_64-xfce.iso/download",
+    f"{_SF}/xfce/sparkylinux-8.10-x86_64-xfce.iso.allsums.txt/download",
     f"{_SF}/torrents/sparkylinux-8.10-x86_64-xfce.iso.torrent/download",
     f"{_IA}/sparkylinux-7.8-x86_64-xfce.iso",
     # The rolling line's image, linked from the stable page: numbered above
@@ -116,6 +128,8 @@ SPARKY_STABLE_LINKS = (
 SPARKY_ROLLING_LINKS = (
     f"{_IA}-testing/sparkylinux-2026.06-x86_64-minimalgui.iso",
     f"{_IA}-testing/sparkylinux-2026.09-x86_64-minimalgui.iso",
+    # Its checksums sit in SourceForge's base/ folder, which only this link names.
+    f"{_SF}/base/sparkylinux-2026.09-x86_64-minimalgui.iso.allsums.txt/download",
     # Another desktop on the same base; its name only starts like this one's.
     f"{_IA}-testing/sparkylinux-2026.12-x86_64-minimalgui-labwc.iso",
     f"{_IA}-testing/sparkylinux-2025.12-x86_64-minimalgui.iso",
@@ -124,6 +138,7 @@ SPARKY_ROLLING_LINKS = (
     f"{_SF}/gameover/sparkylinux-2026.03-x86_64-gameover.iso/download",
     f"{_SF}/gameover/sparkylinux-2026.06-x86_64-gameover.iso/download",
     f"{_SF}/gameover/sparkylinux-2026.06-x86_64-gameover.iso.sig/download",
+    f"{_SF}/gameover/sparkylinux-2026.06-x86_64-gameover.iso.allsums.txt/download",
     f"{_SF}/gameover/sparkylinux-2025.12-x86_64-gameover.iso/download",
     f"{_SF}/torrents/sparkylinux-2026.09-x86_64-gameover.iso.torrent",
 )
@@ -230,16 +245,27 @@ CASES = {
     "artix": [_artix_case(edition) for edition in ARTIX_EDITIONS["artix"]],
     "artix_other_init": [_artix_case(edition) for edition in ARTIX_EDITIONS["artix_other_init"]],
     "sparky": [
-        Case(pages={SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS)}, flavor="xfce", newest="8.10",
+        Case(pages={SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS),
+                    **_allsums("xfce", "sparkylinux-8.10-x86_64-xfce.iso", SPARKY_STABLE_SUM)},
+             flavor="xfce", newest="8.10",
              filename="sparkylinux-8.10-x86_64-xfce.iso", newest_urls=(SPARKY_STABLE,),
-             extra={"newer": ({SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS, f"{_SF}/xfce/sparkylinux-9.0-x86_64-xfce.iso/download")}, "9.0")}),
+             extra={"sha256": SPARKY_STABLE_SUM,
+                    "newer": ({SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS, f"{_SF}/xfce/sparkylinux-9.0-x86_64-xfce.iso/download"),
+                               **_allsums("xfce", "sparkylinux-9.0-x86_64-xfce.iso", "9e" * 32)}, "9.0")}),
     ],
     "sparky_rolling": [
-        Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS)}, flavor="rolling-minimalgui", newest="2026.09",
-             filename="sparkylinux-2026.09-x86_64-minimalgui.iso", newest_urls=(SPARKY_ROLLING,)),
-        Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS)}, flavor="rolling-gameover", newest="2026.06",
+        Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS),
+                    **_allsums("base", "sparkylinux-2026.09-x86_64-minimalgui.iso", SPARKY_MINIMALGUI_SUM)},
+             flavor="rolling-minimalgui", newest="2026.09",
+             filename="sparkylinux-2026.09-x86_64-minimalgui.iso", newest_urls=(SPARKY_ROLLING,),
+             extra={"sha256": SPARKY_MINIMALGUI_SUM}),
+        Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS),
+                    **_allsums("gameover", "sparkylinux-2026.06-x86_64-gameover.iso", SPARKY_GAMEOVER_SUM)},
+             flavor="rolling-gameover", newest="2026.06",
              filename="sparkylinux-2026.06-x86_64-gameover.iso", newest_urls=(SPARKY_ROLLING,),
-             extra={"newer": ({SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS, f"{_SF}/gameover/sparkylinux-2026.09-x86_64-gameover.iso/download")}, "2026.09")}),
+             extra={"sha256": SPARKY_GAMEOVER_SUM,
+                    "newer": ({SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS, f"{_SF}/gameover/sparkylinux-2026.09-x86_64-gameover.iso/download"),
+                               **_allsums("gameover", "sparkylinux-2026.09-x86_64-gameover.iso", "9e" * 32)}, "2026.09")}),
     ],
     "tails": [
         Case(pages={TAILS: TAILS_PAGE, TAILS_LATEST: _tails_latest("7.14")},
