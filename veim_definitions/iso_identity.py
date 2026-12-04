@@ -129,6 +129,9 @@ _RULES: List[_Rule] = [
     _Rule("debian", rf"debian-{V}-amd64-netinst\.iso", "netinst"),
     _Rule("debian", rf"debian-live-{V}-amd64-(?P<f>gnome|kde|xfce|cinnamon|mate|lxqt|lxde|standard)\.iso",
           _same("gnome", "kde", "xfce", "cinnamon", "mate", "lxqt", "lxde", "standard")),
+    _Rule("debian", rf"debian-{V}-amd64-DVD-1\.iso", "dvd"),
+    _Rule("debian", rf"debian-edu-{V}-amd64-netinst\.iso", "edu-netinst"),
+    _Rule("debian", rf"debian-live-{V}-amd64-debian-junior\.iso", "junior"),
 
     # The Intel/AMD image's channel was "intel" until 24.04's release, "generic" since.
     _Rule("popos", rf"pop-os_{V}_amd64_(?P<f>intel|generic|nvidia)_(?P<b>\d+)\.iso",

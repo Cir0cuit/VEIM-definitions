@@ -81,6 +81,9 @@ OFFICIAL = [
     ("linuxmint-22.3-cinnamon-64bit.iso", "mint", "cinnamon", "22.3"),
     ("debian-13.7.0-amd64-netinst.iso", "debian", "netinst", "13.7.0"),
     ("debian-live-13.7.0-amd64-kde.iso", "debian", "kde", "13.7.0"),
+    ("debian-13.8.0-amd64-DVD-1.iso", "debian", "dvd", "13.8.0"),
+    ("debian-edu-13.8.0-amd64-netinst.iso", "debian", "edu-netinst", "13.8.0"),
+    ("debian-live-13.8.0-amd64-debian-junior.iso", "debian", "junior", "13.8.0"),
     ("pop-os_22.04_amd64_nvidia_58.iso", "popos", "nvidia", "22.04 (Build 58)"),
     ("Zorin-OS-18.1-Core-64-bit.iso", "zorin", "core", "18.1"),
     ("Zorin-OS-18-Core-64-bit-r3.iso", "zorin", "core", "18.0 r3"),
@@ -233,6 +236,8 @@ LEFT_ALONE = [
     "shredos-2025.11_31_x86-64_v0.42_20260716_lite.img",  # an edition the catalog does not offer
     "shredos-2025.11_31_i686_v0.42_20260716_lite.img",
     "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only
+    "debian-13.8.0-amd64-DVD-2.iso",                # a package disc, not bootable on its own
+    "debian-mac-13.8.0-amd64-netinst.iso",          # an edition the catalog does not offer
     # Official, but the name is the same for every release.
     "netboot.xyz.iso",
     "netboot.xyz.efi",

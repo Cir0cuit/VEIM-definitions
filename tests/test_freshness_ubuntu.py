@@ -8,7 +8,7 @@ import pytest
 
 from veim_definitions.iso_identity import identify
 from veim_definitions.common import ScrapeError
-from veim_definitions.recipes.debian import LIVE_DIR, NETINST_DIR, TREES, DebianRecipe
+from veim_definitions.recipes.debian import DVD_DIR, LIVE_DIR, NETINST_DIR, TREES, DebianRecipe
 from veim_definitions.recipes.debian_family import (
     AntiXRecipe, DevuanRecipe, GrmlRecipe, MXLinuxRecipe, Q4OSRecipe)
 from veim_definitions.recipes.mint import MintRecipe
@@ -273,23 +273,38 @@ DEB_CD, DEB_GET = TREES
 
 def _debian_pages():
     netinst = DEB_CD + NETINST_DIR
+    dvd = DEB_CD + DVD_DIR
     live = DEB_CD + LIVE_DIR
     return {
         # Mid-update, the directory carries two point releases.
         netinst: _listing("../", "debian-13.9.0-amd64-netinst.iso", "debian-13.10.0-amd64-netinst.iso",
                           "debian-13.10.0-amd64-netinst.iso.torrent",
                           "debian-forky-DI-alpha1-amd64-netinst.iso", "debian-13.8.0-amd64-netinst.iso",
-                          "SHA256SUMS"),
-        netinst + "SHA256SUMS": "".join(f"{c * 64}  debian-13.{n}.0-amd64-netinst.iso\n"
-                                        for c, n in (("a", 8), ("b", 9), ("c", 10))),
+                          "debian-edu-13.9.0-amd64-netinst.iso", "debian-edu-13.10.0-amd64-netinst.iso",
+                          "debian-mac-13.10.0-amd64-netinst.iso", "debian-edu-14.0.0-rc1-amd64-netinst.iso",
+                          "debian-edu-13.8.0-amd64-netinst.iso", "SHA256SUMS"),
+        netinst + "SHA256SUMS": "".join(f"{c * 64}  debian-{e}13.{n}.0-amd64-netinst.iso\n"
+                                        for c, e, n in (("a", "", 8), ("b", "", 9), ("c", "", 10),
+                                                        ("e", "edu-", 9), ("f", "edu-", 10))),
+        dvd: _listing("../", "debian-13.9.0-amd64-DVD-1.iso", "debian-13.10.0-amd64-DVD-1.iso",
+                      "debian-13.10.0-amd64-DVD-2.iso", "debian-14.0.0-rc1-amd64-DVD-1.iso",
+                      "debian-13.8.0-amd64-DVD-1.iso", "SHA256SUMS"),
+        dvd + "SHA256SUMS": (f"{'1' * 64}  debian-13.10.0-amd64-DVD-1.iso\n"
+                             f"{'2' * 64}  debian-13.10.0-amd64-DVD-2.iso\n"),
         live: _listing("../", "debian-live-13.9.0-amd64-kde.iso", "debian-live-13.10.0-amd64-kde.iso",
                        "debian-live-13.10.0-amd64-gnome.iso", "debian-live-forky-DI-alpha1-amd64-kde.iso",
+                       "debian-live-13.9.0-amd64-debian-junior.iso",
+                       "debian-live-13.10.0-amd64-debian-junior.iso",
+                       "debian-live-14.0.0-rc1-amd64-debian-junior.iso",
+                       "debian-live-13.8.0-amd64-debian-junior.iso",
                        "debian-live-13.8.0-amd64-kde.iso", "SHA256SUMS"),
-        live + "SHA256SUMS": f"{'d' * 64}  debian-live-13.10.0-amd64-kde.iso\n",
+        live + "SHA256SUMS": (f"{'d' * 64}  debian-live-13.10.0-amd64-kde.iso\n"
+                              f"{'9' * 64}  debian-live-13.10.0-amd64-debian-junior.iso\n"),
         # get.debian.org serves the same tree, so reading it after cdimage
         # fails is not a fallback to an older release. It is down here, so a
         # failure on cdimage has nowhere to go but a refusal.
         DEB_GET + NETINST_DIR: Resp("", 503),
+        DEB_GET + DVD_DIR: Resp("", 503),
         DEB_GET + LIVE_DIR: Resp("", 503),
     }
 
@@ -446,6 +461,12 @@ CASES = {
              newest_urls=(DEB_CD + NETINST_DIR,)),
         Case(_debian_pages(), "kde", "13.10.0", "debian-live-13.10.0-amd64-kde.iso",
              newest_urls=(DEB_CD + LIVE_DIR,)),
+        Case(_debian_pages(), "dvd", "13.10.0", "debian-13.10.0-amd64-DVD-1.iso",
+             newest_urls=(DEB_CD + DVD_DIR,), extra={"sha256": "1" * 64}),
+        Case(_debian_pages(), "edu-netinst", "13.10.0", "debian-edu-13.10.0-amd64-netinst.iso",
+             newest_urls=(DEB_CD + NETINST_DIR,), extra={"sha256": "f" * 64}),
+        Case(_debian_pages(), "junior", "13.10.0", "debian-live-13.10.0-amd64-debian-junior.iso",
+             newest_urls=(DEB_CD + LIVE_DIR,), extra={"sha256": "9" * 64}),
     ],
     "mxlinux": [
         Case(MX_PAGES, "xfce", "25.10", "MX-25.10_Xfce_x64.iso", newest_urls=(MX,), extra={"sha256": "a" * 64}),

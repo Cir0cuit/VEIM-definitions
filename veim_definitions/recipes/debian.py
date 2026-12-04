@@ -22,7 +22,17 @@ TREES = (
     "https://get.debian.org/images/release/",
 )
 NETINST_DIR = "current/amd64/iso-cd/"
+DVD_DIR = "current/amd64/iso-dvd/"
 LIVE_DIR = "current-live/amd64/iso-hybrid/"
+
+VERSION = r"(\d+(?:\.\d+)*)"
+# Flavors whose image is not "debian-live-<version>-amd64-<flavor>.iso".
+IMAGES = {
+    "netinst": (NETINST_DIR, rf"debian-{VERSION}-amd64-netinst\.iso"),
+    "dvd": (DVD_DIR, rf"debian-{VERSION}-amd64-DVD-1\.iso"),
+    "edu-netinst": (NETINST_DIR, rf"debian-edu-{VERSION}-amd64-netinst\.iso"),
+    "junior": (LIVE_DIR, rf"debian-live-{VERSION}-amd64-debian-junior\.iso"),
+}
 
 
 class DebianRecipe(DistroRecipe):
@@ -39,17 +49,17 @@ class DebianRecipe(DistroRecipe):
         FlavorInfo("mate", "Live MATE"),
         FlavorInfo("lxqt", "Live LXQt"),
         FlavorInfo("lxde", "Live LXDE"),
-        FlavorInfo("standard", "Live Standard (Console)")
+        FlavorInfo("standard", "Live Standard (Console)"),
+        FlavorInfo("dvd", "DVD-1 (offline installer)"),
+        FlavorInfo("edu-netinst", "Debian Edu netinst"),
+        FlavorInfo("junior", "Live Debian Junior"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         target = flavor_id.lower()
-        if target == "netinst":
-            subdir = NETINST_DIR
-            pattern = re.compile(r"debian-(\d+(?:\.\d+)*)-amd64-netinst\.iso")
-        else:
-            subdir = LIVE_DIR
-            pattern = re.compile(rf"debian-live-(\d+(?:\.\d+)*)-amd64-{re.escape(target)}\.iso")
+        subdir, pattern = IMAGES.get(
+            target, (LIVE_DIR, rf"debian-live-{VERSION}-amd64-{re.escape(target)}\.iso"))
+        pattern = re.compile(pattern)
 
         session = self.get_session()
         reasons = []
