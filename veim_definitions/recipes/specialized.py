@@ -240,16 +240,32 @@ class FydeOSRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("iris", "Intel Modern (6th - 14th Gen)"),
         FlavorInfo("apu", "AMD Graphics & APUs"),
-        FlavorInfo("slim", "Intel Slim (Celeron & Pentium)")
+        FlavorInfo("slim", "Intel Slim (Celeron & Pentium)"),
+        FlavorInfo("surface-go", "Surface Go"),
+        FlavorInfo("surface-go2", "Surface Go 2"),
+        FlavorInfo("surface-go3", "Surface Go 3"),
+        FlavorInfo("surface-go4", "Surface Go 4"),
+        FlavorInfo("surface-pro4", "Surface Pro 4"),
+        FlavorInfo("surface-pro5", "Surface Pro 5"),
+        FlavorInfo("surface-pro6", "Surface Pro 6"),
+        FlavorInfo("surface-pro7", "Surface Pro 7"),
+        FlavorInfo("surface-pro7plus", "Surface Pro 7+"),
+        FlavorInfo("surface-pro8", "Surface Pro 8"),
     ]
 
-    # flavor -> its download page
-    PAGES = {"iris": "intel-iris", "apu": "apu", "slim": "intel-slim"}
+    # flavor -> its download page: the PC editions under /download/pc/, the
+    # "FydeOS for You" builds for one device under /download/device/.
+    PAGES = {"iris": "pc/intel-iris", "apu": "pc/apu", "slim": "pc/intel-slim",
+             "surface-go": "device/surface-go", "surface-go2": "device/surface-go2",
+             "surface-go3": "device/surface-go3", "surface-go4": "device/surface-go4",
+             "surface-pro4": "device/surface-pro4", "surface-pro5": "device/surface-pro5",
+             "surface-pro6": "device/surface-pro6", "surface-pro7": "device/surface-pro7",
+             "surface-pro7plus": "device/surface-pro7p", "surface-pro8": "device/surface-pro8"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         try:
-            r = session.get(f"https://fydeos.io/download/pc/{self.PAGES[flavor_id]}/", timeout=8)
+            r = session.get(f"https://fydeos.io/download/{self.PAGES[flavor_id]}/", timeout=8)
             r.raise_for_status()
         except Exception as e:
             log.warning(f"[FydeOS] Scrape error: {e}")

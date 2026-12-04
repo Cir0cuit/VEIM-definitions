@@ -203,6 +203,34 @@ def _fydeos(*urls, shown="", sha=FYDEOS_SHA):
 
 FYDEOS_PAGE = _fydeos(*FYDEOS_LINKS, shown="FydeOS_for_PC_iris_v23.0-SP1-io.bin.zip")
 
+# "FydeOS for You" Surface builds: flavor -> (page under /download/device/,
+# model as the filename spells it).
+SURFACE = {
+    "surface-go": ("surface-go", "Go"), "surface-go2": ("surface-go2", "Go2"),
+    "surface-go3": ("surface-go3", "Go3"), "surface-go4": ("surface-go4", "Go4"),
+    "surface-pro4": ("surface-pro4", "Pro_4"), "surface-pro5": ("surface-pro5", "Pro_5"),
+    "surface-pro6": ("surface-pro6", "Pro_6"), "surface-pro7": ("surface-pro7", "Pro_7"),
+    "surface-pro7plus": ("surface-pro7p", "Pro_7_Plus"), "surface-pro8": ("surface-pro8", "Pro_8"),
+}
+
+
+def _surface_links(model, *versions):
+    return tuple(f"{_F}/v{v}/FydeOS_for_You_Surface_{model}_v{v}-io.bin.zip" for v in versions)
+
+
+def _surface_case(flavor):
+    page, model = SURFACE[flavor]
+    url = f"https://fydeos.io/download/device/{page}/"
+    links = _surface_links(model, "22.1", "23.1", "24.0-beta") + (
+        f"{_F}/latest/FydeOS_for_You_Surface_{model}.zip",) + _surface_links(model, "23.0", "9.2")
+    name = f"FydeOS_for_You_Surface_{model}_v23.1-io.bin.zip"
+    return Case(pages={url: _fydeos(*links, shown=name)}, flavor=flavor, newest="23.1",
+                filename=name, newest_urls=(url,),
+                extra={"sha256": FYDEOS_SHA,
+                       "newer": ({url: _fydeos(*links, *_surface_links(model, "23.2"), shown=name)}, "23.2"),
+                       "pre_only": ({url: _fydeos(*_surface_links(model, "23.1", "24.0-beta"),
+                                                  shown=name)}, "23.1")})
+
 # ---------------------------------------------------------------- HackerOS
 
 HACKEROS_GAMING = "https://sourceforge.net/projects/hackeros/rss?path=/GAMING"
@@ -349,6 +377,7 @@ CASES = {
                     "pre_only": ({FYDEOS: _links(
                         f"{_F}/v23.0/FydeOS_for_PC_iris_v23.0-io.bin.zip",
                         f"{_F}/v24.0-beta/FydeOS_for_PC_iris_v24.0-beta-io.bin.zip")}, "23.0")}),
+        *(_surface_case(flavor) for flavor in SURFACE),
     ],
     "hackeros": [
         Case(pages={HACKEROS_GAMING: _rss(*HACKEROS_GAMING_PATHS)},
@@ -443,6 +472,10 @@ def test_fydeos_refuses_a_page_that_links_only_an_unversioned_image(monkeypatch)
     recipe, _ = use(monkeypatch, FydeOSRecipe(), {FYDEOS: _links(f"{_F}/latest/FydeOS_for_PC_iris.zip")})
     with pytest.raises(ScrapeError):
         recipe.fetch_download_info("iris")
+
+
+def test_every_fydeos_surface_edition_has_a_case():
+    assert {f.id for f in FydeOSRecipe().get_flavors() if f.id.startswith("surface-")} == set(SURFACE)
 
 
 def test_fydeos_never_checks_an_image_against_another_files_hash(monkeypatch):
