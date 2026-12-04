@@ -270,7 +270,16 @@ class FydeOSRecipe(DistroRecipe):
         if not found:
             raise ScrapeError(self.name, f"fydeos.io listed no {flavor_id} image carrying a version")
         ver, url, fname = max(found, key=lambda f: version_key(f[0]))
-        return DownloadInfo(version=ver, url=url, filename=fname)
+        return DownloadInfo(version=ver, url=url, filename=fname, sha256=self._sha256(r.text, fname))
+
+    @staticmethod
+    def _sha256(html: str, fname: str) -> str:
+        """The SHA-256 the page gives under this very file's name: it shows
+        one, of the .bin.zip, beside the name it is of."""
+        m = re.search(r'data-release-field="file-name"[^>]*>\s*' + re.escape(fname) + r'\s*<'
+                      r'(?:(?!data-release-field="file-name").)*?'
+                      r'data-release-field="checksum"[^>]*>\s*([0-9a-fA-F]{64})\s*<', html, re.S)
+        return m.group(1).lower() if m else ""
 
 
 class HackerOSRecipe(DistroRecipe):

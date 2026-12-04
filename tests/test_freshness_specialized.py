@@ -191,6 +191,17 @@ FYDEOS_LINKS = (
     f"{_F}/v23.0/FydeOS_for_PC_iris_v23.0-io.bin.zip",
     f"{_F}/v9.2/FydeOS_for_PC_iris_v9.2-io.bin.zip",
 )
+FYDEOS_SHA = "7a218259" + "0" * 56
+
+
+def _fydeos(*urls, shown="", sha=FYDEOS_SHA):
+    """A download page: its links, and the SHA-256 it shows for the file `shown`."""
+    block = (f'<h3>SHA-256 (<span data-release-field="file-name">{shown}</span>)</h3>'
+             f'<code id="hash" data-release-field="checksum" class="text-xs"> {sha} </code>')
+    return _links(*urls).replace("</body>", block + "</body>")
+
+
+FYDEOS_PAGE = _fydeos(*FYDEOS_LINKS, shown="FydeOS_for_PC_iris_v23.0-SP1-io.bin.zip")
 
 # ---------------------------------------------------------------- HackerOS
 
@@ -331,9 +342,10 @@ CASES = {
                         f"{_T}/alpha/tails-amd64-8.0~rc1/tails-amd64-8.0~rc1.iso",))}, "7.13")}),
     ],
     "fydeos": [
-        Case(pages={FYDEOS: _links(*FYDEOS_LINKS)}, flavor="iris", newest="23.0-SP1",
+        Case(pages={FYDEOS: FYDEOS_PAGE}, flavor="iris", newest="23.0-SP1",
              filename="FydeOS_for_PC_iris_v23.0-SP1-io.bin.zip", newest_urls=(FYDEOS,),
-             extra={"newer": ({FYDEOS: _links(*FYDEOS_LINKS, f"{_F}/v23.1/FydeOS_for_PC_iris_v23.1-io.bin.zip")}, "23.1"),
+             extra={"sha256": FYDEOS_SHA,
+                    "newer": ({FYDEOS: _links(*FYDEOS_LINKS, f"{_F}/v23.1/FydeOS_for_PC_iris_v23.1-io.bin.zip")}, "23.1"),
                     "pre_only": ({FYDEOS: _links(
                         f"{_F}/v23.0/FydeOS_for_PC_iris_v23.0-io.bin.zip",
                         f"{_F}/v24.0-beta/FydeOS_for_PC_iris_v24.0-beta-io.bin.zip")}, "23.0")}),
@@ -431,6 +443,14 @@ def test_fydeos_refuses_a_page_that_links_only_an_unversioned_image(monkeypatch)
     recipe, _ = use(monkeypatch, FydeOSRecipe(), {FYDEOS: _links(f"{_F}/latest/FydeOS_for_PC_iris.zip")})
     with pytest.raises(ScrapeError):
         recipe.fetch_download_info("iris")
+
+
+def test_fydeos_never_checks_an_image_against_another_files_hash(monkeypatch):
+    """The page's hash is of the 23.0 build while it links 23.0-SP1 too."""
+    page = _fydeos(*FYDEOS_LINKS, shown="FydeOS_for_PC_iris_v23.0-io.bin.zip")
+    recipe, _ = use(monkeypatch, FydeOSRecipe(), {FYDEOS: page})
+    info = recipe.fetch_download_info("iris")
+    assert (info.version, info.sha256) == ("23.0-SP1", "")
 
 
 def test_hackeros_refuses_an_image_whose_name_it_cannot_read(monkeypatch):
