@@ -253,16 +253,61 @@ HACKEROS_OFFICIAL_PATHS = (
     "/OFFICIAL/HackerOS-V4.8.iso",
 )
 
-# As SourceForge listed them on 2026-10-06: 5.0 is out for Official and LTS;
-# Cybersecurity is at 4.9 and Gaming, on its x.3/x.7 schedule, at 4.7.
+HACKEROS_GNOME = "https://sourceforge.net/projects/hackeros/rss?path=/OFFICIAL/GNOME"
+HACKEROS_XFCE = "https://sourceforge.net/projects/hackeros/rss?path=/OFFICIAL/XFCE"
+HACKEROS_NVIDIA = "https://sourceforge.net/projects/hackeros/rss?path=/NVIDIA"
+
+# GNOME and Xfce ship at x.0 and x.5 only.
+HACKEROS_GNOME_PATHS = (
+    "/OFFICIAL/GNOME/HackerOS-V9.0-Gnome.iso",
+    "/OFFICIAL/GNOME/HackerOS-V10.0-Gnome.iso",
+    "/OFFICIAL/GNOME/DEV/HackerOS-V10.5-Gnome.iso",
+    "/OFFICIAL/GNOME/HackerOS-V9.5-GNOME.iso",
+    "/OFFICIAL/GNOME/README.md",
+)
+
+HACKEROS_XFCE_PATHS = (
+    "/OFFICIAL/XFCE/HackerOS-V9.5-Xfce.iso",
+    "/OFFICIAL/XFCE/DEV/HackerOS-V10.5-Xfce.iso",
+    "/OFFICIAL/XFCE/HackerOS-V10.0-Xfce.iso",
+    "/OFFICIAL/XFCE/HackerOS-V9.0-xfce.iso",
+)
+
+HACKEROS_NVIDIA_PATHS = (
+    "/NVIDIA/HackerOS-V4.5-NVIDIA.iso",
+    "/NVIDIA/HackerOS-V4.10-NVIDIA.iso",
+    "/NVIDIA/DEV/HackerOS-V5.1-NVIDIA.iso",
+    "/NVIDIA/HackerOS-V4.9-NVIDIA.iso",
+    "/NVIDIA/HackerOS-V4.4-NVIDIA.iso",
+)
+
+# LTS, Cybersecurity and Gaming as SourceForge listed them on 2026-10-06:
+# LTS is at 5.0, Cybersecurity at 4.9 and Gaming, on its x.3/x.7 schedule,
+# at 4.7. Official, GNOME, Xfce and NVIDIA as listed on 2026-12-04: Official
+# is at 5.1, GNOME and Xfce, on their x.0/x.5 schedule, at 5.0, and NVIDIA
+# at 5.1. The OFFICIAL feed lists its subfolders' images too.
 HACKEROS_TODAY = {
-    HACKEROS_OFFICIAL: _rss(*HACKEROS_OFFICIAL_PATHS),
+    HACKEROS_OFFICIAL: _rss(
+        "/OFFICIAL/HackerOS-V5.1.iso", "/OFFICIAL/BLUE/HackerOS-V5.1-Blue.iso", "/OFFICIAL/BLUE/README.md",
+        "/OFFICIAL/GNOME/HackerOS-V5.0-Gnome.iso", "/OFFICIAL/HYDRA/HackerOS-V5.0-Hydra.iso",
+        "/OFFICIAL/HackerOS-V5.0.iso", "/OFFICIAL/XFCE/HackerOS-V5.0-Xfce.iso", "/OFFICIAL/HackerOS-V4.9.iso",
+        "/OFFICIAL/ARCHIVED/HackerOS-V.0.9.iso", "/OFFICIAL/HackerOS-V4.7.iso"),
     HACKEROS_GAMING: _rss("/GAMING/HackerOS-V4.7-Gaming.iso"),
     "https://sourceforge.net/projects/hackeros/rss?path=/LTS": _rss(
         "/LTS/HackerOS-V5.0-LTS.iso", "/LTS/HackerOS-V4.1-LTS.iso"),
     "https://sourceforge.net/projects/hackeros/rss?path=/CYBERSECURITY": _rss(
         "/CYBERSECURITY/HackerOS-V4.9-Cybersecurity.iso", "/CYBERSECURITY/HackerOS-V4.8-Cybersecurity.iso",
         "/CYBERSECURITY/HackerOS-V4.7-Cybersecurity.iso"),
+    HACKEROS_GNOME: _rss(
+        "/OFFICIAL/GNOME/HackerOS-V5.0-Gnome.iso", "/OFFICIAL/GNOME/HackerOS-V4.5-Gnome.iso",
+        "/OFFICIAL/GNOME/HackerOS-V4.0-Gnome.iso"),
+    HACKEROS_XFCE: _rss(
+        "/OFFICIAL/XFCE/HackerOS-V5.0-Xfce.iso", "/OFFICIAL/XFCE/HackerOS-V4.5-Xfce.iso",
+        "/OFFICIAL/XFCE/HackerOS-V4.0-Xfce.iso"),
+    HACKEROS_NVIDIA: _rss(
+        "/NVIDIA/HackerOS-V5.1-NVIDIA.iso", "/NVIDIA/HackerOS-V4.9-NVIDIA.iso",
+        "/NVIDIA/HackerOS-V4.5-NVIDIA.iso", "/NVIDIA/HackerOS-V4.4-NVIDIA.iso",
+        "/NVIDIA/HackerOS-V4.3-NVIDIA.iso"),
 }
 
 # --------------------------------------------------------------- AlmaLinux
@@ -384,9 +429,21 @@ CASES = {
              flavor="gaming", newest="4.10", filename="HackerOS-V4.10-Gaming.iso",
              newest_urls=(HACKEROS_GAMING,),
              extra={"newer": ({HACKEROS_GAMING: _rss(*HACKEROS_GAMING_PATHS, "/GAMING/HackerOS-v5.0-Gaming.iso")}, "5.0")}),
-        Case(pages={HACKEROS_OFFICIAL: HACKEROS_TODAY[HACKEROS_OFFICIAL]},
+        Case(pages={HACKEROS_OFFICIAL: _rss(*HACKEROS_OFFICIAL_PATHS)},
              flavor="official", newest="5.0", filename="HackerOS-V5.0.iso",
              newest_urls=(HACKEROS_OFFICIAL,)),
+        Case(pages={HACKEROS_GNOME: _rss(*HACKEROS_GNOME_PATHS)},
+             flavor="gnome", newest="10.0", filename="HackerOS-V10.0-Gnome.iso",
+             newest_urls=(HACKEROS_GNOME,),
+             extra={"newer": ({HACKEROS_GNOME: _rss(*HACKEROS_GNOME_PATHS, "/OFFICIAL/GNOME/HackerOS-V10.5-Gnome.iso")}, "10.5")}),
+        Case(pages={HACKEROS_XFCE: _rss(*HACKEROS_XFCE_PATHS)},
+             flavor="xfce", newest="10.0", filename="HackerOS-V10.0-Xfce.iso",
+             newest_urls=(HACKEROS_XFCE,),
+             extra={"newer": ({HACKEROS_XFCE: _rss(*HACKEROS_XFCE_PATHS, "/OFFICIAL/XFCE/HackerOS-V10.5-Xfce.iso")}, "10.5")}),
+        Case(pages={HACKEROS_NVIDIA: _rss(*HACKEROS_NVIDIA_PATHS)},
+             flavor="nvidia", newest="4.10", filename="HackerOS-V4.10-NVIDIA.iso",
+             newest_urls=(HACKEROS_NVIDIA,),
+             extra={"newer": ({HACKEROS_NVIDIA: _rss(*HACKEROS_NVIDIA_PATHS, "/NVIDIA/HackerOS-V5.1-NVIDIA.iso")}, "5.1")}),
     ],
     "almalinux": [
         Case(pages={ALMA: ALMA_ROOT_PAGE, ALMA_10: _links(*ALMA_10_LINKS), ALMA_10 + "CHECKSUM": ALMA_10_SUMS,
@@ -496,21 +553,22 @@ def test_hackeros_refuses_an_image_whose_name_it_cannot_read(monkeypatch):
 
 
 @pytest.mark.parametrize("flavor,version", [
-    ("official", "5.0"), ("lts", "5.0"), ("cybersecurity", "4.9"), ("gaming", "4.7")])
+    ("official", "5.1"), ("lts", "5.0"), ("cybersecurity", "4.9"), ("gaming", "4.7"),
+    ("gnome", "5.0"), ("xfce", "5.0"), ("nvidia", "5.1")])
 def test_hackeros_editions_keep_their_own_schedules(monkeypatch, flavor, version):
-    """Gaming ships with x.3 and x.7 and Cybersecurity follows Debian Stable:
-    each edition's newest build is its current one, not a lapsed release,
-    and its next build is offered as an update when it lands."""
+    """Gaming ships with x.3 and x.7, GNOME and Xfce with x.0 and x.5, and
+    Cybersecurity follows Debian Stable: each edition's newest build is its
+    current one, not a lapsed release, and its next build is offered as an
+    update when it lands."""
     recipe, session = use(monkeypatch, HackerOSRecipe(), HACKEROS_TODAY)
     assert recipe.fetch_download_info(flavor).version == version
     assert not session.missing
 
 
-def test_hackeros_no_longer_offers_the_frozen_nvidia_edition(monkeypatch):
-    assert "nvidia" not in {f.id for f in HackerOSRecipe().get_flavors()}
+def test_hackeros_downloads_a_side_edition_from_its_own_folder(monkeypatch):
     recipe, _ = use(monkeypatch, HackerOSRecipe(), HACKEROS_TODAY)
-    with pytest.raises(ScrapeError):
-        recipe.fetch_download_info("nvidia")
+    info = recipe.fetch_download_info("gnome")
+    assert info.url == "https://downloads.sourceforge.net/project/hackeros/OFFICIAL/GNOME/HackerOS-V5.0-Gnome.iso"
 
 
 @pytest.mark.parametrize("key,url,flavor", [

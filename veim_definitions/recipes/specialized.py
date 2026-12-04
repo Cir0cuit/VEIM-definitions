@@ -308,22 +308,29 @@ class HackerOSRecipe(DistroRecipe):
         FlavorInfo("official", "Official Edition"),
         FlavorInfo("cybersecurity", "Cybersecurity Edition"),
         FlavorInfo("gaming", "Gaming Edition"),
+        FlavorInfo("gnome", "Official: GNOME"),
+        FlavorInfo("xfce", "Official: Xfce"),
+        FlavorInfo("nvidia", "NVIDIA"),
     ]
 
-    # Folder name and the filename marker that identifies each edition. The
+    # Folder and the filename marker that identifies each edition. The
     # "official" build carries no marker, so it is matched by elimination.
     #
     # Each edition keeps its own schedule (the project's README): LTS ships
-    # with x.0 releases, Gaming with x.3 and x.7, and Cybersecurity follows
-    # Debian Stable rather than Testing. So an edition's newest image is its
-    # current one even when Official has moved on, and the next build is
-    # offered as an update when it lands. NVIDIA is gone: the README calls it
-    # a "frozen edition".
+    # with x.0 releases, GNOME and Xfce with x.0 and x.5, Gaming with x.3 and
+    # x.7, and Cybersecurity follows Debian Stable rather than Testing. So an
+    # edition's newest image is its current one even when Official has moved
+    # on, and the next build is offered as an update when it lands. Hydra
+    # (Official restyled) and Blue (a desktop the project calls beta) are not
+    # offered.
     EDITIONS = {
         "official": ("OFFICIAL", ""),
         "cybersecurity": ("CYBERSECURITY", "-Cybersecurity"),
         "gaming": ("GAMING", "-Gaming"),
         "lts": ("LTS", "-LTS"),
+        "gnome": ("OFFICIAL/GNOME", "-Gnome"),
+        "xfce": ("OFFICIAL/XFCE", "-Xfce"),
+        "nvidia": ("NVIDIA", "-NVIDIA"),
     }
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
@@ -342,20 +349,21 @@ class HackerOSRecipe(DistroRecipe):
             raise ScrapeError(self.name, f"could not read the HackerOS release feed ({e})")
 
         # Every image directly in the folder; its subfolders (OFFICIAL/GNOME,
-        # OFFICIAL/ARCHIVED) are other desktops or retired builds. Upload names
-        # vary in case ("Gnome", "Xfce"), so match without it, and refuse an
-        # image whose name does not parse rather than skip it: a renamed newer
-        # build skipped leaves the previous one reported as current.
+        # GAMING/DEV, OFFICIAL/ARCHIVED) are other editions, development or
+        # retired builds. Upload names vary in case ("Gnome", "Xfce"), so match
+        # without it, and refuse an image whose name does not parse rather than
+        # skip it: a renamed newer build skipped leaves the previous one
+        # reported as current.
         name = re.compile(rf'HackerOS-V(\d+(?:\.\d+)*){re.escape(marker)}\.iso', re.I)
         found = []
         for path in re.findall(SOURCEFORGE_PATHS, feed):
-            parts = path.split("/")
-            if len(parts) != 3 or parts[1].upper() != folder or not parts[2].lower().endswith(".iso"):
+            where, _, fname = path.rpartition("/")
+            if where.upper() != f"/{folder}" or not fname.lower().endswith(".iso"):
                 continue
-            m = name.fullmatch(parts[2])
+            m = name.fullmatch(fname)
             if not m:
                 raise ScrapeError(self.name, f"cannot tell which release {path} is")
-            found.append((m.group(1), parts[2]))
+            found.append((m.group(1), fname))
         if not found:
             raise ScrapeError(self.name, f"release feed listed no {flavor_id} ISO")
 

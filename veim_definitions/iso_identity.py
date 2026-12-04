@@ -238,8 +238,8 @@ _RULES: List[_Rule] = [
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-netinst-amd64\.iso", "netinst"),
     _Rule("parrot", rf"Parrot-(?P<f>security|home)-{V}_amd64\.iso", _same("security", "home")),
     _Rule("tails", rf"tails-amd64-{V}\.iso", "standard"),
-    _Rule("hackeros", rf"HackerOS-V{V}(?:-(?P<f>LTS|Cybersecurity|Gaming))?\.iso",
-          lambda m: (m.group("f") or "official").lower()),
+    _Rule("hackeros", rf"HackerOS-V{V}(?:-(?P<f>LTS|Cybersecurity|Gaming|Gnome|Xfce|NVIDIA))?\.iso",
+          {"": "official", **_same("lts", "cybersecurity", "gaming", "gnome", "xfce", "nvidia")}),
     _Rule("qubes", rf"Qubes-R{V}-x86_64\.iso", "installer"),
 
     # The two branches differ only in how they write a version.

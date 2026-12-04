@@ -179,6 +179,9 @@ OFFICIAL = [
     ("tails-amd64-7.13.iso", "tails", "standard", "7.13"),
     ("HackerOS-V5.0.iso", "hackeros", "official", "5.0"),
     ("HackerOS-V4.9-Cybersecurity.iso", "hackeros", "cybersecurity", "4.9"),
+    ("HackerOS-V5.0-Gnome.iso", "hackeros", "gnome", "5.0"),
+    ("HackerOS-V5.0-Xfce.iso", "hackeros", "xfce", "5.0"),
+    ("HackerOS-V5.1-NVIDIA.iso", "hackeros", "nvidia", "5.1"),
     ("Qubes-R4.3.1-x86_64.iso", "qubes", "installer", "4.3.1"),
     ("clonezilla-live-20260913-resolute-amd64.iso", "clonezilla", "alternative", "20260913-resolute"),
     ("clonezilla-live-3.3.3-37-amd64.iso", "clonezilla", "stable", "3.3.3-37"),
@@ -243,6 +246,8 @@ LEFT_ALONE = [
     "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only
     "debian-13.8.0-amd64-DVD-2.iso",                # a package disc, not bootable on its own
     "debian-mac-13.8.0-amd64-netinst.iso",          # an edition the catalog does not offer
+    "HackerOS-V5.0-Hydra.iso",
+    "HackerOS-V5.1-Blue.iso",
     # Official, but the name is the same for every release.
     "netboot.xyz.iso",
     "netboot.xyz.efi",
