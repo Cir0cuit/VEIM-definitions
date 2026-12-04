@@ -25,7 +25,7 @@ class PuppyRecipe(DistroRecipe):
         FlavorInfo("trixie", "TrixiePup64"),
         FlavorInfo("resolute", "ResolutePup64 (Ubuntu 26.04)"),
         FlavorInfo("s15", "S15Pup64 (Slackware 15)"),
-        FlavorInfo("void", "VoidPup64 (Void Linux)"),
+        FlavorInfo("void", "VoidPup64"),
         FlavorInfo("trixie-retro", "TrixiePup64 Retro (X11)"),
     ]
 

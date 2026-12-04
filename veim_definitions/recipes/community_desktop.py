@@ -9,6 +9,8 @@ class OpenSUSERecipe(DistroRecipe):
     mirror the same way."""
     key = "opensuse"
     name = "openSUSE Tumbleweed"
+    # Its editions say which openSUSE they are: "openSUSE Tumbleweed (DVD)".
+    edition_prefix = "openSUSE"
     description = "openSUSE's rolling release, every snapshot tested with openQA, with YaST and Snapper Btrfs rollback."
 
     FLAVORS = [
@@ -16,11 +18,11 @@ class OpenSUSERecipe(DistroRecipe):
         FlavorInfo("tumbleweed-kde", "Tumbleweed Live (KDE Plasma)"),
         FlavorInfo("tumbleweed-gnome", "Tumbleweed Live (GNOME)"),
         FlavorInfo("tumbleweed-net", "Tumbleweed (Net Install)"),
-        FlavorInfo("tumbleweed-xfce", "Xfce Live"),
-        FlavorInfo("tumbleweed-rescue", "Rescue CD"),
+        FlavorInfo("tumbleweed-xfce", "Tumbleweed Live (Xfce)"),
+        FlavorInfo("tumbleweed-rescue", "Tumbleweed Rescue CD"),
         FlavorInfo("microos", "MicroOS"),
-        FlavorInfo("tumbleweed-oem-kde", "OEM self-install (KDE)"),
-        FlavorInfo("tumbleweed-oem-gnome", "OEM self-install (GNOME)"),
+        FlavorInfo("tumbleweed-oem-kde", "Tumbleweed OEM self-install (KDE)"),
+        FlavorInfo("tumbleweed-oem-gnome", "Tumbleweed OEM self-install (GNOME)"),
     ]
 
     MIRROR = "https://download.opensuse.org/"
@@ -100,9 +102,9 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
     FLAVORS = [
         FlavorInfo("leap-dvd", "Leap (DVD)"),
         FlavorInfo("leap-net", "Leap (Net Install)"),
-        FlavorInfo("leap-oem-kde", "OEM self-install (KDE)"),
-        FlavorInfo("leap-oem-gnome", "OEM self-install (GNOME)"),
-        FlavorInfo("leap-immutable", "Immutable (self-install)"),
+        FlavorInfo("leap-oem-kde", "Leap OEM self-install (KDE)"),
+        FlavorInfo("leap-oem-gnome", "Leap OEM self-install (GNOME)"),
+        FlavorInfo("leap-immutable", "Leap Immutable (self-install)"),
     ]
 
     # Where openSUSE itself says which Leap is current. The mirror cannot: it

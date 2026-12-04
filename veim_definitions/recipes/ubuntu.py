@@ -137,9 +137,12 @@ class UbuntuRecipe(DistroRecipe):
         raise ScrapeError(self.name, f"no current amd64 {target} ISO found under {base_url}")
 
 
-def _flavors(*ids):
+def _lts(*ids):
+    """Ubuntu's editions under the same ids, named "... LTS". VEIM titles a row
+    and its boot-menu entry by the edition's name alone when it names its
+    project, so "Ubuntu Desktop" would read the same in both entries."""
     by_id = {f.id: f for f in UbuntuRecipe.FLAVORS}
-    return [by_id[i] for i in ids]
+    return [FlavorInfo(i, f"{by_id[i].name} LTS") for i in ids]
 
 
 class UbuntuLTSRecipe(UbuntuRecipe):
@@ -147,10 +150,12 @@ class UbuntuLTSRecipe(UbuntuRecipe):
     release, which half the time is an interim one with nine months of support."""
     key = "ubuntu_lts"
     name = "Ubuntu LTS"
+    # "Xubuntu Minimal LTS", not "Ubuntu LTS Xubuntu Minimal LTS".
+    edition_prefix = "Ubuntu"
     description = "Ubuntu's long-term support releases, updated for years after each release."
     # April of an even year: 24.04, 26.04.
     SERIES = re.compile(r"\d[02468]\.04")
 
     # Ubuntu MATE built no 26.04, so it has no current long-term release.
-    FLAVORS = _flavors("desktop", "server", "kubuntu", "xubuntu", "xubuntu-minimal", "lubuntu", "budgie",
-                       "cinnamon", "unity", "studio", "edubuntu", "kylin")
+    FLAVORS = _lts("desktop", "server", "kubuntu", "xubuntu", "xubuntu-minimal", "lubuntu", "budgie",
+                  "cinnamon", "unity", "studio", "edubuntu", "kylin")

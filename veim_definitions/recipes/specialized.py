@@ -65,10 +65,12 @@ class ArtixOtherInitRecipe(ArtixRecipe):
     """The same release directory, the images built on Artix's other init systems."""
     key = "artix_other_init"
     name = "Artix Linux (dinit, runit, s6)"
+    # "Artix Linux Base Edition (runit)", not the entry's name and the init twice.
+    edition_prefix = "Artix Linux"
     description = "Rolling-release Arch derivative with dinit, runit or s6 in place of systemd."
 
     FLAVORS = [
-        FlavorInfo("base-runit", "Base Edition (Runit)"),
+        FlavorInfo("base-runit", "Base Edition (runit)"),
         FlavorInfo("base-dinit", "Base Edition (dinit)"),
         FlavorInfo("plasma-dinit", "KDE Plasma (dinit)"),
         FlavorInfo("xfce-dinit", "Xfce Edition (dinit)"),

@@ -4,6 +4,7 @@ These run offline. The live-mirror sweep lives in test_recipes_live.py behind
 the `network` marker.
 """
 import inspect
+import re
 
 import pytest
 
@@ -134,3 +135,40 @@ def test_a_moved_flavor_is_offered_where_it_moved_to():
     for (old_key, flavor), new_key in MOVED_FLAVORS.items():
         assert flavor in {f.id for f in registry.get_recipe(new_key).get_flavors()}, (old_key, flavor)
         assert flavor not in {f.id for f in registry.get_recipe(old_key).get_flavors()}, (old_key, flavor)
+
+
+def _row_title(recipe, flavor):
+    """The title VEIM gives a row and its Ventoy boot-menu entry, as
+    catalog_name in VEIM's src/ui/dashboard.py builds it (1.3.0): the project
+    name, then the edition's, unless the edition's already names the project."""
+    flavors = recipe.get_flavors()
+    if len(flavors) == 1:
+        return recipe.name
+    project = getattr(recipe, "edition_prefix", recipe.name)
+    name = flavor.name
+    if (project.replace(" ", "").lower() in name.replace(" ", "").lower()
+            or name.split()[0].lower() == project.split()[0].lower()):
+        return name
+    return f"{project} {name}"
+
+
+# Upstream's own edition name: Tiny Core's smallest image is called "Core".
+SAYS_A_WORD_TWICE = {"Tiny Core Linux Core (x86)"}
+
+
+def test_every_row_title_names_one_edition_once():
+    """A split entry ("openSUSE Leap") whose editions still carry the old
+    entry's wording ("Leap (DVD)") titles its rows "openSUSE Leap Leap (DVD)";
+    one whose editions share names with another entry's gives two rows, and
+    two boot-menu entries, the same title. edition_prefix is the fix."""
+    titles, problems = {}, []
+    for recipe in ALL:
+        for flavor in recipe.get_flavors():
+            title = _row_title(recipe, flavor)
+            words = re.findall(r"[a-z0-9]+", title.lower())
+            if len(words) != len(set(words)) and title not in SAYS_A_WORD_TWICE:
+                problems.append(f"{recipe.key}/{flavor.id}: {title!r} repeats a word")
+            if title in titles:
+                problems.append(f"{recipe.key}/{flavor.id}: {title!r} is also {titles[title]}")
+            titles[title] = f"{recipe.key}/{flavor.id}"
+    assert not problems, "; ".join(problems)
