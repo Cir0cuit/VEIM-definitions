@@ -26,6 +26,7 @@ from veim_definitions.recipes.enterprise import RockyLinuxRecipe
 from veim_definitions.recipes.gaming import BazziteRecipe
 from veim_definitions.recipes.modern_desktop import PopOSRecipe
 from veim_definitions.recipes.specialized import AlmaLinuxRecipe, ArtixOtherInitRecipe, ArtixRecipe
+from veim_definitions.recipes.ubuntu import UbuntuLTSRecipe, UbuntuRecipe
 
 
 def _listing(*names):
@@ -172,6 +173,21 @@ def test_opensuse_refuses_the_other_entrys_flavor_without_asking(monkeypatch, re
     """A flavor that moved, or was never here, is no edition of this entry.
     Before the split anything not Tumbleweed was served as Leap DVD."""
     recipe, session = _with(monkeypatch, recipe, OPENSUSE)
+
+    with pytest.raises(ScrapeError, match="no such edition"):
+        recipe.fetch_download_info(flavor)
+    assert session.asked == []
+
+
+@pytest.mark.parametrize("recipe, flavor", [(ArtixRecipe(), "base-runit"),
+                                            (ArtixOtherInitRecipe(), "plasma-openrc"),
+                                            (UbuntuLTSRecipe(), "mate"),
+                                            (UbuntuRecipe(), "no-such-flavor")])
+def test_a_split_entry_refuses_an_edition_it_does_not_offer(monkeypatch, recipe, flavor):
+    """Two entries that share a recipe's code serve only their own editions:
+    Artix's runit image is no longer an Artix (OpenRC) edition, and Ubuntu MATE
+    built no LTS release to offer."""
+    recipe, session = _with(monkeypatch, recipe, {})
 
     with pytest.raises(ScrapeError, match="no such edition"):
         recipe.fetch_download_info(flavor)

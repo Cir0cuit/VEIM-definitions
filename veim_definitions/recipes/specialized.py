@@ -24,6 +24,9 @@ class ArtixRecipe(DistroRecipe):
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        # The two Artix entries read one listing; each serves only its own inits.
+        if flavor_id not in {f.id for f in self.FLAVORS}:
+            raise ScrapeError(self.name, f"no such edition: {flavor_id}")
         session = self.get_session()
         sub = flavor_id.lower()
 

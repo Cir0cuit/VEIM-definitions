@@ -51,6 +51,9 @@ class UbuntuRecipe(DistroRecipe):
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        # Ubuntu LTS shares this code and has no MATE edition.
+        if flavor_id not in {f.id for f in self.FLAVORS}:
+            raise ScrapeError(self.name, f"no such edition: {flavor_id}")
         session = self.get_session()
         target = flavor_id.lower()
 
