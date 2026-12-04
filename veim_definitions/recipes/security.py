@@ -63,17 +63,32 @@ class ParrotRecipe(DistroRecipe):
 
     BASE = "https://deb.parrot.sh/parrot/iso/"
 
+    # flavor -> the part of the image name that says which one it is.
+    IMAGES = {
+        "security": "security",
+        "home": "home",
+        "htb": "spin-htb",
+        "hyprland": "spin-hyprland",
+        "lxqt": "spin-lxqt",
+        "mate": "spin-mate",
+    }
+
     FLAVORS = [
         FlavorInfo("security", "Security Edition"),
-        FlavorInfo("home", "Home Edition")
+        FlavorInfo("home", "Home Edition"),
+        FlavorInfo("htb", "Hack The Box Edition"),
+        FlavorInfo("hyprland", "Hyprland"),
+        FlavorInfo("lxqt", "LXQt"),
+        FlavorInfo("mate", "MATE"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         target = flavor_id.lower()
-        if target not in ("security", "home"):
+        image = self.IMAGES.get(target)
+        if image is None:
             raise ScrapeError(self.name, f"unknown Parrot edition {flavor_id!r}")
-        pattern = re.compile(rf'Parrot-{target}-(\d+(?:\.\d+)*)_amd64\.iso')
+        pattern = re.compile(rf'Parrot-{re.escape(image)}-(\d+(?:\.\d+)*)_amd64\.iso')
 
         try:
             r = session.get(self.BASE, timeout=10)

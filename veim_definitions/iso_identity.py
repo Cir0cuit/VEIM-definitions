@@ -242,6 +242,8 @@ _RULES: List[_Rule] = [
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-purple-amd64\.iso", "purple"),
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-netinst-amd64\.iso", "netinst"),
     _Rule("parrot", rf"Parrot-(?P<f>security|home)-{V}_amd64\.iso", _same("security", "home")),
+    _Rule("parrot", rf"Parrot-spin-(?P<f>htb|hyprland|lxqt|mate)-{V}_amd64\.iso",
+          _same("htb", "hyprland", "lxqt", "mate")),
     _Rule("tails", rf"tails-amd64-{V}\.iso", "standard"),
     _Rule("hackeros", rf"HackerOS-V{V}(?:-(?P<f>LTS|Cybersecurity|Gaming|Gnome|Xfce|NVIDIA))?\.iso",
           {"": "official", **_same("lts", "cybersecurity", "gaming", "gnome", "xfce", "nvidia")}),

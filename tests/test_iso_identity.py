@@ -185,6 +185,11 @@ OFFICIAL = [
     ("kali-linux-2026.2-installer-amd64.iso", "kali", "installer", "2026.2"),
     ("kali-linux-2026.2-installer-purple-amd64.iso", "kali", "purple", "2026.2"),
     ("Parrot-security-7.3_amd64.iso", "parrot", "security", "7.3"),
+    ("Parrot-home-7.5_amd64.iso", "parrot", "home", "7.5"),
+    ("Parrot-spin-htb-7.5_amd64.iso", "parrot", "htb", "7.5"),
+    ("Parrot-spin-hyprland-7.5_amd64.iso", "parrot", "hyprland", "7.5"),
+    ("Parrot-spin-lxqt-7.4_amd64.iso", "parrot", "lxqt", "7.4"),
+    ("Parrot-spin-mate-7.10_amd64.iso", "parrot", "mate", "7.10"),
     # VEIM's own names: upstream's carry no version (see recipes/gaming.py).
     ("bazzite-stable-live-20261006-amd64.iso", "bazzite", "desktop-kde", "20261006"),
     ("bazzite-deck-stable-live-20261006-amd64.iso", "bazzite", "deck-kde", "20261006"),

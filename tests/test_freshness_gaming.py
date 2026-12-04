@@ -48,18 +48,25 @@ _PARROT = _listing(
     "../", "5.2/", "5.2-1/", "7.9/", "7.10-1/", "7.10/", "8.0-beta1/", "caine/", "latest/", "7.0/")
 
 
+_PARROT_SPINS = ("htb", "hyprland", "lxqt", "mate")
+
+
 def _parrot_release(v):
     return _listing(
         "../", f"Parrot-core-{v}_rpi.img.xz", f"Parrot-security-tuned-{v}_amd64.iso",
         f"Parrot-security-{v}_arm64.iso", f"Parrot-security-{v}_amd64.iso",
         f"Parrot-security-{v}_amd64.iso.torrent", f"Parrot-home-{v}_amd64.iso",
+        *(f"Parrot-spin-{s}-{v}_amd64.iso{t}" for s in _PARROT_SPINS for t in ("", ".torrent")),
         f"Parrot-home-tuned-{v}_amd64.iso", "signed-hashes.txt")
 
 
 def _parrot_sums(v):
-    # signed-hashes.txt: an MD5, SHA-256 and SHA-512 block, clearsigned.
+    # signed-hashes.txt: an MD5, SHA-256 and SHA-512 block, clearsigned. The
+    # spins have an MD5 only, as in 7.5's.
     return (f"-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nParrot OS {v}\n\nmd5\n"
-            f"{HASH[:32]}  Parrot-security-{v}_amd64.iso\n\nsha256\n"
+            f"{HASH[:32]}  Parrot-security-{v}_amd64.iso\n"
+            + "".join(f"{HASH[:32]}  Parrot-spin-{s}-{v}_amd64.iso\n" for s in _PARROT_SPINS)
+            + "\nsha256\n"
             f"{HASH}  Parrot-home-{v}_amd64.iso\n{HASH}  Parrot-security-{v}_amd64.iso\n\n"
             f"sha512\n{HASH * 2}  Parrot-security-{v}_amd64.iso\n")
 
@@ -68,6 +75,7 @@ _PARROT_PAGES = {
     PARROT: _PARROT,
     # A respin folder of torrents only, like the real 5.2-1/: its images are 7.10's.
     PARROT + "7.10-1/": _listing("../", "Parrot-security-7.10_amd64.iso.torrent",
+                                 "Parrot-spin-htb-7.10_amd64.iso.torrent",
                                  "Parrot-home-7.10_amd64.iso.torrent"),
     PARROT + "7.10/": _parrot_release("7.10"),
     PARROT + "7.10/signed-hashes.txt": _parrot_sums("7.10"),
@@ -181,14 +189,17 @@ CASES = {
             newest_urls=(KALI,),
         ),
     ],
-    "parrot": Case(
-        pages=_PARROT_PAGES,
-        flavor="security", newest="7.10", filename="Parrot-security-7.10_amd64.iso",
-        newest_urls=(PARROT, PARROT + "7.10-1/", PARROT + "7.10/"),
-        extra={"newer": ({PARROT: _PARROT.replace("7.0/</a>", '7.0/</a><a href="7.11/">7.11/</a>'),
-                          PARROT + "7.11/": _parrot_release("7.11"),
-                          PARROT + "7.11/signed-hashes.txt": _parrot_sums("7.11")}, "7.11")},
-    ),
+    "parrot": [
+        Case(
+            pages=_PARROT_PAGES,
+            flavor=flavor, newest="7.10", filename=f"Parrot-{image}-7.10_amd64.iso",
+            newest_urls=(PARROT, PARROT + "7.10-1/", PARROT + "7.10/"),
+            extra={"newer": ({PARROT: _PARROT.replace("7.0/</a>", '7.0/</a><a href="7.11/">7.11/</a>'),
+                              PARROT + "7.11/": _parrot_release("7.11"),
+                              PARROT + "7.11/signed-hashes.txt": _parrot_sums("7.11")}, "7.11")},
+        )
+        for flavor, image in ParrotRecipe.IMAGES.items()
+    ],
     "caine": Case(
         pages={CAINE: _listing(*_CAINE_LINKS), CAINE_SUMS: f"{HASH}  caine14.0.iso\n"},
         flavor="standard", newest="14.0", filename="caine14.0.iso",
