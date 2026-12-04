@@ -22,6 +22,8 @@ IOT_TREE = "https://dl.fedoraproject.org/pub/alt/iot/"
 IOT_DOWNLOAD = "https://download.fedoraproject.org/pub/alt/iot/"
 # dl.fedoraproject.org answers a browser User-Agent with a bot check (Anubis).
 IOT_HEADERS = {"User-Agent": "curl/8.4.0"}
+# Flavor id -> the image's kind, as its filename spells it.
+IOT_IMAGES = {"iot": "ostree", "iot-provisioner": "provisioner"}
 
 
 class _Image(NamedTuple):
@@ -96,14 +98,16 @@ class FedoraRecipe(_FedoraFamily):
         "server-netinst": _Image("Server", "Server (Net Install)", "-netinst-"),
         "iot": _Image("IoT", "IoT"),
         "everything": _Image("Everything", "Everything (Net Install)"),
+        "iot-provisioner": _Image("IoT", "IoT Simplified Provisioner"),
     }
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id.lower() == "iot":
-            return self._iot()
+        kind = IOT_IMAGES.get(flavor_id.lower())
+        if kind:
+            return self._iot(kind)
         return super().fetch_download_info(flavor_id)
 
-    def _iot(self) -> DownloadInfo:
+    def _iot(self, kind: str) -> DownloadInfo:
         session = self.get_session()
         try:
             r = session.get(IOT_TREE, timeout=15, headers=IOT_HEADERS)
@@ -123,10 +127,10 @@ class FedoraRecipe(_FedoraFamily):
 
         # IoT is rebuilt within a release and says so in its name
         # ("Fedora-IoT-ostree-45-20261031.0"); the newest compose is current.
-        pattern = re.compile(rf"Fedora-IoT-ostree-{version}-(\d{{8}})\.(\d+)\.x86_64\.iso")
+        pattern = re.compile(rf"Fedora-IoT-{kind}-{version}-(\d{{8}})\.(\d+)\.x86_64\.iso")
         builds = [m for m in (pattern.fullmatch(h.rsplit("/", 1)[-1]) for h in hrefs(r.text)) if m]
         if not builds:
-            raise ScrapeError(self.name, f"Fedora IoT {version} has no x86_64 installer image")
+            raise ScrapeError(self.name, f"Fedora IoT {version} has no x86_64 {kind} image")
         build = max(builds, key=lambda m: (int(m.group(1)), int(m.group(2))))
         filename, compose = build.group(0), f"{build.group(1)}.{build.group(2)}"
         sha256 = published_sha256(session, f"{IOT_TREE}{folder}Fedora-IoT-{version}-x86_64-{compose}-CHECKSUM",

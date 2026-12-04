@@ -92,8 +92,8 @@ _RULES: List[_Rule] = [
     _Rule("fedora", r"Fedora-Server-(?P<f>dvd|netinst)-x86_64-(?P<v>\d+)-[\d.]+\.iso",
           {"dvd": "server", "netinst": "server-netinst"}),
     _Rule("fedora", r"Fedora-Everything-netinst-x86_64-(?P<v>\d+)-[\d.]+\.iso", "everything"),
-    _Rule("fedora", r"Fedora-IoT-ostree-(?P<v>\d+)-(?P<d>\d{8}\.\d+)\.x86_64\.iso", "iot",
-          version="{v} ({d})"),
+    _Rule("fedora", r"Fedora-IoT-(?P<f>ostree|provisioner)-(?P<v>\d+)-(?P<d>\d{8}\.\d+)\.x86_64\.iso",
+          {"ostree": "iot", "provisioner": "iot-provisioner"}, version="{v} ({d})"),
     _Rule("fedora_atomic", r"Fedora-(?P<f>Silverblue|Kinoite|Sericea|Onyx|COSMIC-Atomic)-ostree-x86_64"
                            r"-(?P<v>\d+)-[\d.]+\.iso",
           {"silverblue": "silverblue", "kinoite": "kinoite", "sericea": "sway-atomic",

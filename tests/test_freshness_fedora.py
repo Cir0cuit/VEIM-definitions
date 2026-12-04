@@ -178,17 +178,21 @@ def _iot_folder(version, *composes):
     return _autoindex(*names)
 
 
-def _iot_sums(version, compose, sha):
-    name = f"Fedora-IoT-ostree-{version}-{compose}.x86_64.iso"
-    return f"-----BEGIN PGP SIGNED MESSAGE-----\n\n# {name}: 1 bytes\nSHA256 ({name}) = {sha}\n"
+def _iot_sums(version, compose, sha, provisioner_sha):
+    """One compose's CHECKSUM, listing both of its images."""
+    lines = ["-----BEGIN PGP SIGNED MESSAGE-----\n\n"]
+    for kind, s in (("ostree", sha), ("provisioner", provisioner_sha)):
+        name = f"Fedora-IoT-{kind}-{version}-{compose}.x86_64.iso"
+        lines.append(f"# {name}: 1 bytes\nSHA256 ({name}) = {s}\n")
+    return "".join(lines)
 
 
 IOT_PAGES = {
     IOT_TREE: _autoindex("43/", "45/", "44/", "46_Beta/", "9/", "branched/", "rawhide/", "test/"),
     IOT_45: _iot_folder("45", "20261009.0", "20261031.10", "20261031.9"),
-    IOT_45 + "Fedora-IoT-45-x86_64-20261031.10-CHECKSUM": _iot_sums("45", "20261031.10", "f" * 64),
+    IOT_45 + "Fedora-IoT-45-x86_64-20261031.10-CHECKSUM": _iot_sums("45", "20261031.10", "f" * 64, "e" * 64),
     IOT_44: _iot_folder("44", "20260427.0"),
-    IOT_44 + "Fedora-IoT-44-x86_64-20260427.0-CHECKSUM": _iot_sums("44", "20260427.0", "4" * 64),
+    IOT_44 + "Fedora-IoT-44-x86_64-20260427.0-CHECKSUM": _iot_sums("44", "20260427.0", "4" * 64, "3" * 64),
 }
 
 
@@ -210,6 +214,8 @@ CASES = {
         _fedora_case("server-netinst", "44", "Fedora-Server-netinst-x86_64-44-1.7.iso"),
         Case(pages=IOT_PAGES, flavor="iot", newest="45 (20261031.10)",
              filename="Fedora-IoT-ostree-45-20261031.10.x86_64.iso", newest_urls=(IOT_TREE, IOT_45)),
+        Case(pages=IOT_PAGES, flavor="iot-provisioner", newest="45 (20261031.10)",
+             filename="Fedora-IoT-provisioner-45-20261031.10.x86_64.iso", newest_urls=(IOT_TREE, IOT_45)),
     ],
     "fedora_atomic": [
         _fedora_case("silverblue", "44", "Fedora-Silverblue-ostree-x86_64-44-1.7.iso"),
@@ -281,22 +287,25 @@ def test_fedora_newer_release_appears(monkeypatch, flavor):
     assert _fetch(monkeypatch, cls, {RELEASES_INDEX: json.dumps(index)}, flavor).version == newest
 
 
-def test_fedora_iot_newer_release_appears(monkeypatch):
+@pytest.mark.parametrize("flavor,sha256", [("iot", "6" * 64), ("iot-provisioner", "5" * 64)])
+def test_fedora_iot_newer_release_appears(monkeypatch, flavor, sha256):
     iot_46 = IOT_TREE + "46/IoT/x86_64/iso/"
     pages = {**IOT_PAGES, IOT_TREE: _autoindex("43/", "46/", "45/", "44/", "9/", "test/"),
              iot_46: _iot_folder("46", "20270420.0"),
-             iot_46 + "Fedora-IoT-46-x86_64-20270420.0-CHECKSUM": _iot_sums("46", "20270420.0", "6" * 64)}
-    info = _fetch(monkeypatch, FedoraRecipe, pages, "iot")
-    assert (info.version, info.sha256) == ("46 (20270420.0)", "6" * 64)
+             iot_46 + "Fedora-IoT-46-x86_64-20270420.0-CHECKSUM": _iot_sums("46", "20270420.0",
+                                                                            "6" * 64, "5" * 64)}
+    info = _fetch(monkeypatch, FedoraRecipe, pages, flavor)
+    assert (info.version, info.sha256) == ("46 (20270420.0)", sha256)
     assert info.url == "https://download.fedoraproject.org/pub/alt/iot/46/IoT/x86_64/iso/" + info.filename
 
 
-def test_fedora_iot_newest_folder_without_an_image_is_refused(monkeypatch):
+@pytest.mark.parametrize("flavor", ["iot", "iot-provisioner"])
+def test_fedora_iot_newest_folder_without_an_image_is_refused(monkeypatch, flavor):
     """Not answered with 45: the newest release's image is missing, not older."""
     iot_46 = IOT_TREE + "46/IoT/x86_64/iso/"
     pages = {**IOT_PAGES, IOT_TREE: _autoindex("45/", "46/"), iot_46: _autoindex()}
     with pytest.raises(ScrapeError):
-        _fetch(monkeypatch, FedoraRecipe, pages, "iot")
+        _fetch(monkeypatch, FedoraRecipe, pages, flavor)
 
 
 def test_fedora_beta_alone_above_is_not_a_release(monkeypatch):

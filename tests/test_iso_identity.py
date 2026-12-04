@@ -17,6 +17,7 @@ OFFICIAL = [
     ("Fedora-Server-dvd-x86_64-44-1.7.iso", "fedora", "server", "44"),
     ("Fedora-Server-netinst-x86_64-44-1.7.iso", "fedora", "server-netinst", "44"),
     ("Fedora-IoT-ostree-44-20260427.0.x86_64.iso", "fedora", "iot", "44 (20260427.0)"),
+    ("Fedora-IoT-provisioner-44-20260427.0.x86_64.iso", "fedora", "iot-provisioner", "44 (20260427.0)"),
     ("Fedora-Cinnamon-Live-44-1.7.x86_64.iso", "fedora_spins", "cinnamon", "44"),
     ("Fedora-MATE_Compiz-Live-44-1.7.x86_64.iso", "fedora_spins", "mate", "44"),
     ("Fedora-Xfce-Live-x86_64-41-1.4.iso", "fedora_spins", "xfce", "41"),
