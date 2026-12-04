@@ -1,7 +1,7 @@
 from typing import List, Dict, Optional
 from veim_definitions.common import DistroRecipe
 from veim_definitions.recipes.fedora import FedoraRecipe, FedoraAtomicRecipe, FedoraSpinsRecipe, FedoraLabsRecipe
-from veim_definitions.recipes.ubuntu import UbuntuRecipe
+from veim_definitions.recipes.ubuntu import UbuntuRecipe, UbuntuLTSRecipe
 from veim_definitions.recipes.mint import MintRecipe
 from veim_definitions.recipes.debian import DebianRecipe
 from veim_definitions.recipes.arch import ArchRecipe
@@ -46,6 +46,7 @@ MOVED_FLAVORS = {
 # Every entry in the catalog, and the filter chip it appears under.
 CATALOG = {
     UbuntuRecipe: "Beginner Friendly",
+    UbuntuLTSRecipe: "Beginner Friendly",
     MintRecipe: "Beginner Friendly",
     ZorinRecipe: "Beginner Friendly",
     PopOSRecipe: "Beginner Friendly",

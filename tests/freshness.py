@@ -105,6 +105,19 @@ class Case:
     extra: dict = field(default_factory=dict)
 
 
+# Entries whose image another entry adopts, by design. Ubuntu reports the
+# newest release, which half the time is a long-term support one, and a
+# long-term support image is Ubuntu LTS's (veim_definitions/iso_identity.py).
+ADOPTED_BY = {"ubuntu": {"ubuntu_lts"}}
+
+
+def identifies_as(found, key, flavor, version) -> bool:
+    """Whether `found`, what identify() read, is this edition under `key` or
+    under an entry ADOPTED_BY declares for it."""
+    return (found is not None and (found.flavor_id, found.version) == (flavor, version)
+            and (found.key == key or found.key in ADOPTED_BY.get(key, ())))
+
+
 # ------------------------------------------------------------ permutations
 
 _ITEM = re.compile(r"<item\b.*?</item>", re.I | re.S)

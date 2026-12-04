@@ -59,6 +59,26 @@ def _same(*names: str) -> Dict[str, str]:
 
 V = r"(?P<v>\d+(?:\.\d+)*)"          # 44, 22.3, 13.7.0
 DATE8 = r"(?P<v>\d{8})"              # 20260813
+LTS = r"(?P<v>\d[02468]\.04(?:\.\d+)*)"  # Ubuntu's April of an even year: 26.04, 24.04.5.1
+
+
+def _ubuntu(key: str, v: str, lacks: tuple = ()) -> List[_Rule]:
+    """Ubuntu's image names, read as `key`'s. A flavor in `lacks` matches
+    nothing here and is left to a later rule: Ubuntu LTS has no Ubuntu MATE."""
+    def offered(flavors: Dict[str, str]) -> Dict[str, str]:
+        return {name: f for name, f in flavors.items() if f not in lacks}
+    return [
+        _Rule(key, rf"ubuntu-{v}-desktop-amd64\.iso", "desktop"),
+        _Rule(key, rf"ubuntu-{v}-live-server-amd64\.iso", "server"),
+        _Rule(key, rf"(?P<f>kubuntu|xubuntu|lubuntu)-{v}-desktop-amd64\.iso",
+              offered(_same("kubuntu", "xubuntu", "lubuntu"))),
+        _Rule(key, rf"ubuntu-(?P<f>mate|budgie|unity)-{v}-desktop-amd64\.iso",
+              offered(_same("mate", "budgie", "unity"))),
+        _Rule(key, rf"(?P<f>ubuntucinnamon|ubuntustudio|edubuntu|ubuntukylin)-{v}-desktop-amd64\.iso",
+              offered({"ubuntucinnamon": "cinnamon", "ubuntustudio": "studio", "edubuntu": "edubuntu",
+                       "ubuntukylin": "kylin"})),
+    ]
+
 
 _RULES: List[_Rule] = [
     # Fedora is four catalog entries (see recipes/fedora.py); the name says
@@ -97,15 +117,10 @@ _RULES: List[_Rule] = [
            "jam_kde": "jam", "python-classroom": "python-classroom", "robotics": "robotics",
            "scientific_kde": "scientific", "security": "security"}),
 
-    _Rule("ubuntu", rf"ubuntu-{V}-desktop-amd64\.iso", "desktop"),
-    _Rule("ubuntu", rf"ubuntu-{V}-live-server-amd64\.iso", "server"),
-    _Rule("ubuntu", rf"(?P<f>kubuntu|xubuntu|lubuntu)-{V}-desktop-amd64\.iso",
-          _same("kubuntu", "xubuntu", "lubuntu")),
-    _Rule("ubuntu", rf"ubuntu-(?P<f>mate|budgie|unity)-{V}-desktop-amd64\.iso",
-          _same("mate", "budgie", "unity")),
-    _Rule("ubuntu", rf"(?P<f>ubuntucinnamon|ubuntustudio|edubuntu|ubuntukylin)-{V}-desktop-amd64\.iso",
-          {"ubuntucinnamon": "cinnamon", "ubuntustudio": "studio", "edubuntu": "edubuntu",
-           "ubuntukylin": "kylin"}),
+    # Ubuntu is two catalog entries (see recipes/ubuntu.py): a long-term
+    # support image is Ubuntu LTS's, any other Ubuntu's.
+    *_ubuntu("ubuntu_lts", LTS, lacks=("mate",)),
+    *_ubuntu("ubuntu", V),
 
     _Rule("mint", rf"linuxmint-{V}-(?P<f>cinnamon|mate|xfce)-64bit\.iso",
           _same("cinnamon", "mate", "xfce")),

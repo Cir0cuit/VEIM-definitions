@@ -12,8 +12,8 @@ from veim_definitions.recipes.debian import LIVE_DIR, NETINST_DIR, TREES, Debian
 from veim_definitions.recipes.debian_family import (
     AntiXRecipe, DevuanRecipe, GrmlRecipe, MXLinuxRecipe, Q4OSRecipe)
 from veim_definitions.recipes.mint import MintRecipe
-from veim_definitions.recipes.ubuntu import META_RELEASE, UbuntuRecipe
-from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, use
+from veim_definitions.recipes.ubuntu import META_RELEASE, UbuntuLTSRecipe, UbuntuRecipe
+from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, identifies_as, use
 
 
 def _listing(*names):
@@ -131,6 +131,73 @@ MA_PAGES = {
     MA + "24.04.5/release/SHA256SUMS": _sums("ubuntu-mate-24.04.5-desktop-amd64.iso"),
     MA + "24.04.4/": _listing("/ubuntu-mate/releases/", "release/"),
     MA + "24.04.4/release/": _mate("24.04.4"),
+}
+
+# ------------------------------------------------------------- Ubuntu LTS
+
+# 26.10 is out, an interim release Ubuntu LTS passes over, and 28.04 has only
+# a beta so far. Years have two digits, so series sort the same as text and as
+# numbers; the text-order trap is the point release, 26.04.10 beside 26.04.9.
+UBL_PAGES = {
+    **UB_PAGES,
+    UB: _listing("../", "24.04/", "24.04.5.1/", "25.10/", "26.04.1/", "26.04.10/", "26.04/", "26.04.9/",
+                 "26.10/", "28.04/", "9.10/", "noble/", "resolute/"),
+    UB + "26.04.10/": _ubuntu_series("26.04", "26.04.10"),
+    UB + "26.04.10/SHA256SUMS": _sums("ubuntu-26.04-desktop-amd64.iso", "ubuntu-26.04.10-desktop-amd64.iso",
+                                      "ubuntu-26.04.10-live-server-amd64.iso"),
+    UB + "26.04.9/": _ubuntu_series("26.04", "26.04.9"),
+    UB + "26.04/": _ubuntu_series("26.04", "26.04.10"),
+    UB + "26.10/": _ubuntu_series("26.10"),
+    UB + "28.04/": _listing("SHA256SUMS", "ubuntu-28.04-beta-desktop-amd64.iso",
+                            "ubuntu-28.04-beta-live-server-amd64.iso"),
+    UB + "28.04/release/": Resp("", 404),
+}
+
+KUL_PAGES = {
+    **KU_PAGES,
+    KU: _listing("/kubuntu/", "24.04.5/", "25.10/", "26.04.1/", "26.04.10/", "26.04/", "26.04.9/", "26.10/",
+                 "28.04/", "9.10/", "noble/"),
+    KU + "26.04.10/": _listing("/kubuntu/releases/", "release/"),
+    KU + "26.04.10/release/": _kubuntu("26.04", "26.04.10"),
+    KU + "26.04.10/release/SHA256SUMS": _sums("kubuntu-26.04-desktop-amd64.iso",
+                                              "kubuntu-26.04.10-desktop-amd64.iso"),
+    KU + "26.04.9/": _listing("/kubuntu/releases/", "release/"),
+    KU + "26.04.9/release/": _kubuntu("26.04", "26.04.9"),
+    KU + "26.10/release/": _kubuntu("26.10"),
+    KU + "28.04/": _listing("/kubuntu/releases/", "release/"),
+    KU + "28.04/release/": _listing("/kubuntu/releases/28.04/", "snapshot-1/",
+                                    "kubuntu-28.04-beta-desktop-amd64.iso"),
+    KU + "24.04.5/": _listing("/kubuntu/releases/", "release/"),
+    KU + "24.04.5/release/": _kubuntu("24.04.4", "24.04.5"),
+}
+
+UN = "https://cdimage.ubuntu.com/ubuntu-unity/releases/"
+
+
+def _unity(*versions):
+    return _listing("/ubuntu-unity/releases/", "SHA256SUMS",
+                    *[f"ubuntu-unity-{v}-desktop-amd64.iso" for v in versions])
+
+
+# Ubuntu Unity published 26.04 and no point release of it, so the text-order
+# pair, 24.04.10 beside 24.04.9, is in the older series, still supported.
+UN_PAGES = {
+    META_RELEASE: META,
+    UN: _listing("/ubuntu-unity/", "24.04.10/", "24.04.9/", "24.04/", "26.04/", "26.10/", "27.04/", "28.04/",
+                 "noble/", "resolute/"),
+    UN + "28.04/": _listing("/ubuntu-unity/releases/", "release/"),
+    UN + "28.04/release/": _listing("/ubuntu-unity/releases/28.04/", "ubuntu-unity-28.04-beta-desktop-amd64.iso"),
+    UN + "27.04/": _listing("/ubuntu-unity/releases/", "release/"),
+    UN + "27.04/release/": _listing("/ubuntu-unity/releases/27.04/", "snapshot-1/"),
+    UN + "26.10/": _listing("/ubuntu-unity/releases/", "release/"),
+    UN + "26.10/release/": _unity("26.10"),
+    UN + "26.04/": _listing("/ubuntu-unity/releases/", "release/"),
+    UN + "26.04/release/": _unity("26.04"),
+    UN + "26.04/release/SHA256SUMS": _sums("ubuntu-unity-26.04-desktop-amd64.iso"),
+    UN + "24.04.10/": _listing("/ubuntu-unity/releases/", "release/"),
+    UN + "24.04.10/release/": _unity("24.04.10"),
+    UN + "24.04.9/": _listing("/ubuntu-unity/releases/", "release/"),
+    UN + "24.04.9/release/": _unity("24.04.9"),
 }
 
 # ------------------------------------------------------------------- Mint
@@ -314,6 +381,20 @@ CASES = {
              newest_urls=(META_RELEASE, MA, MA + "24.04.5/", MA + "24.04.5/release/", MA + "26.10/release/"),
              extra={**KEEP_META, "sha256": "1" * 64}),
     ],
+    "ubuntu_lts": [
+        Case(UBL_PAGES, "desktop", "26.04.10", "ubuntu-26.04.10-desktop-amd64.iso",
+             newest_urls=(META_RELEASE, UB, UB + "26.04.10/", UB + "28.04/", UB + "28.04/release/"),
+             extra={**KEEP_META, "sha256": "2" * 64,
+                    "newer": ({UB + "28.04/": _ubuntu_series("28.04")}, "28.04")}),
+        Case(UBL_PAGES, "server", "26.04.10", "ubuntu-26.04.10-live-server-amd64.iso",
+             newest_urls=(UB, UB + "26.04.10/"), extra={**KEEP_META, "sha256": "3" * 64}),
+        Case(KUL_PAGES, "kubuntu", "26.04.10", "kubuntu-26.04.10-desktop-amd64.iso",
+             newest_urls=(META_RELEASE, KU, KU + "26.04.10/", KU + "26.04.10/release/", KU + "28.04/release/"),
+             extra={**KEEP_META, "sha256": "2" * 64}),
+        Case(UN_PAGES, "unity", "26.04", "ubuntu-unity-26.04-desktop-amd64.iso",
+             newest_urls=(META_RELEASE, UN, UN + "26.04/", UN + "26.04/release/", UN + "28.04/release/"),
+             extra={**KEEP_META, "sha256": "1" * 64}),
+    ],
     "mint": [
         Case(MINT_PAGES, flavor, "22.3", f"linuxmint-22.3-{flavor}-64bit.iso",
              newest_urls=(MINT, MINT_MIRROR + "22.3/sha256sum.txt"),
@@ -359,7 +440,7 @@ CASES = {
 }
 EXEMPT = {}
 
-RECIPES = {cls.key: cls for cls in (UbuntuRecipe, MintRecipe, DebianRecipe, MXLinuxRecipe,
+RECIPES = {cls.key: cls for cls in (UbuntuRecipe, UbuntuLTSRecipe, MintRecipe, DebianRecipe, MXLinuxRecipe,
                                     AntiXRecipe, DevuanRecipe, Q4OSRecipe, GrmlRecipe)}
 
 
@@ -381,8 +462,7 @@ def test_refuses_rather_than_falling_back(monkeypatch, key, case):
 
 @pytest.mark.parametrize("key,case", list(_cases()))
 def test_iso_identity_reads_the_filename_back(key, case):
-    found = identify(case.filename)
-    assert found and (found.key, found.flavor_id, found.version) == (key, case.flavor, case.newest)
+    assert identifies_as(identify(case.filename), key, case.flavor, case.newest)
 
 
 @pytest.mark.parametrize("key,case", [p for p in _cases() if "newer" in p.values[1].extra])
@@ -446,6 +526,14 @@ def test_ubuntu_passes_over_a_series_past_end_of_life(monkeypatch):
                              "Supported: 1\nDescription: This is the 25.10")
     assert supported != META
     assert _fetch(monkeypatch, UbuntuRecipe, {**MA_PAGES, META_RELEASE: supported}, "mate").version == "25.10"
+
+
+def test_ubuntu_lts_passes_over_an_interim_release(monkeypatch):
+    """From the same pages Ubuntu reports 26.10; Ubuntu LTS never reads it."""
+    assert _fetch(monkeypatch, UbuntuRecipe, UBL_PAGES, "desktop").version == "26.10"
+    recipe, session = use(monkeypatch, UbuntuLTSRecipe(), UBL_PAGES)
+    assert recipe.fetch_download_info("desktop").version == "26.04.10"
+    assert not [u for u in session.asked if "26.10" in u]
 
 
 @pytest.mark.parametrize("failure", (Resp("", 404), "<html>Moved</html>", TimeoutError("timed out")))

@@ -22,6 +22,7 @@ import requests
 from veim_definitions.iso_identity import identify
 from veim_definitions.common import ScrapeError, version_key
 from veim_definitions.registry import registry
+from tests.freshness import identifies_as
 
 pytestmark = pytest.mark.network
 
@@ -47,7 +48,7 @@ def _misidentified(recipe, flavor_id, info) -> str:
 
     found = identify(info.filename or "")
     expected = (recipe.key, flavor_id, info.version)
-    if found is None or (found.key, found.flavor_id, found.version) == expected:
+    if found is None or identifies_as(found, *expected):
         return ""
     return f"{info.filename} is read as {found}, but the recipe says {expected}"
 
@@ -116,6 +117,10 @@ EOL_PRODUCTS = {
     # Ubuntu MATE skipped 26.04 and Unity publishes no point releases.
     ("ubuntu", "mate"): None,
     ("ubuntu", "unity"): None,
+    # Against the newest long-term support cycle only (LTS_ONLY); Unity
+    # published no 26.04 point release there either.
+    "ubuntu_lts": "ubuntu",
+    ("ubuntu_lts", "unity"): None,
     "debian": "debian",
     "fedora": "fedora",
     "fedora_atomic": "fedora",
@@ -157,6 +162,10 @@ EOL_GRACE = datetime.timedelta(days=7)
 # Server 4.2.8) is a package update that never gets an image.
 ISO_PER_MINOR = {"proxmox-ve", "proxmox-backup-server", "proxmox-mail-gateway",
                  "proxmox-datacenter-manager"}
+
+# Entries that follow a project's long-term support line, beside one that
+# follows its newest release: only the cycles the site marks "lts" count.
+LTS_ONLY = {"ubuntu_lts"}
 
 
 def _eol_product(key: str, flavor_id: str):
@@ -222,6 +231,8 @@ def _stale(recipe, flavor_id, info) -> str:
     """
     product = _eol_product(recipe.key, flavor_id)
     cycles = _eol_cycles(product) if product else None
+    if cycles and recipe.key in LTS_ONLY:
+        cycles = [c for c in cycles if c.get("lts")]
     current = _eol_current(product, cycles) if cycles else None
     if not current:
         return ""

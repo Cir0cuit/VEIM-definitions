@@ -31,6 +31,8 @@ class UbuntuRecipe(DistroRecipe):
     key = "ubuntu"
     name = "Ubuntu"
     description = "The world's most widely used desktop Linux distribution."
+    # The series this entry offers, by X.Y: every one.
+    SERIES = re.compile(r"\d+\.\d+")
 
     FLAVORS = [
         FlavorInfo("desktop", "Ubuntu Desktop"),
@@ -89,13 +91,14 @@ class UbuntuRecipe(DistroRecipe):
             r = session.get(base_url, timeout=10)
             r.raise_for_status()
         except Exception as e:
-            log.warning(f"[Ubuntu] Error scraping {base_url}: {e}")
+            log.warning(f"[{self.name}] Error scraping {base_url}: {e}")
             raise ScrapeError(self.name, f"could not read the {target} release index ({e})")
 
         # Four-part directories are respins: 24.04.5.1/.
         # A series past end of life is passed over by its X.Y, respins too.
         versions = [v for v in (h.strip("/") for h in hrefs(r.text) if re.fullmatch(r"\d+(?:\.\d+)+/?", h))
-                    if ".".join(v.split(".")[:2]) not in eol]
+                    for series in [".".join(v.split(".")[:2])]
+                    if series not in eol and self.SERIES.fullmatch(series)]
         versions.sort(key=version_key, reverse=True)
 
         for ver in versions[:8]:
@@ -130,3 +133,22 @@ class UbuntuRecipe(DistroRecipe):
                                                  f"{prefix}-<version>-{kind}-amd64.iso")
 
         raise ScrapeError(self.name, f"no current amd64 {target} ISO found under {base_url}")
+
+
+def _flavors(*ids):
+    by_id = {f.id: f for f in UbuntuRecipe.FLAVORS}
+    return [by_id[i] for i in ids]
+
+
+class UbuntuLTSRecipe(UbuntuRecipe):
+    """Ubuntu's long-term support line, beside the Ubuntu entry's newest
+    release, which half the time is an interim one with nine months of support."""
+    key = "ubuntu_lts"
+    name = "Ubuntu LTS"
+    description = "Ubuntu's long-term support releases, updated for years after each release."
+    # April of an even year: 24.04, 26.04.
+    SERIES = re.compile(r"\d[02468]\.04")
+
+    # Ubuntu MATE built no 26.04, so it has no current long-term release.
+    FLAVORS = _flavors("desktop", "server", "kubuntu", "xubuntu", "lubuntu", "budgie", "cinnamon",
+                       "unity", "studio", "edubuntu", "kylin")
