@@ -69,6 +69,7 @@ OFFICIAL = [
     ("caine14.0.iso", "caine", "standard", "14.0"),
     ("caine11.iso", "caine", "standard", "11"),
     ("supergrub2-classic-2.06s4-x86_64_efi-CD.iso", "supergrub2", "x86_64-efi", "2.06s4"),
+    ("supergrub2-2.06s4-multiarch-USB.img", "supergrub2", "usb", "2.06s4"),
     ("hrmpf-x86_64-20251231.iso", "hrmpf", "standard", "20251231"),
     ("ubuntu-26.04.1-desktop-amd64.iso", "ubuntu_lts", "desktop", "26.04.1"),
     ("ubuntu-26.04.1-live-server-amd64.iso", "ubuntu_lts", "server", "26.04.1"),
@@ -269,6 +270,9 @@ LEFT_ALONE = [
     "openEuler-25.09-edge-x86_64-dvd.iso",          # Edge is offered from the LTS line only
     "openeuler-image-generic-x86-64-20260929034257.iso",  # Embedded, under the name without its release
     "supergrub2-classic-2.06s5-beta1-multiarch-CD.iso",
+    "supergrub2-2.06s3-beta4-multiarch-USB.img",
+    "supergrub2-2.06s4-multiarch-USB.img.zip",      # the archive: Ventoy boots only what is inside
+    "supergrub2-classic-2.06s4-multiarch-USB.img",  # published, but not in the catalog
     "Fedora-Silverblue-Installer-45_Beta-1.3.x86_64.iso",  # a beta
     "q4os-7.0-x64-plasma.r8-testing.iso",           # a testing build
     "sparkylinux-2026.01~dev2-x86_64-labwc.iso",    # a development build

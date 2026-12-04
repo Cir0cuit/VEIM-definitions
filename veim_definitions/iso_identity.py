@@ -282,6 +282,8 @@ _RULES: List[_Rule] = [
     _Rule("supergrub2", r"supergrub2-classic-(?P<v>\d+\.\d+s\d+)-(?P<f>multiarch|x86_64_efi|i386_pc|i386_efi)"
                         r"-CD\.iso",
           {"multiarch": "multiarch", "x86_64_efi": "x86_64-efi", "i386_pc": "i386-pc", "i386_efi": "i386-efi"}),
+    # The Secure Boot build, as unpacked from supergrub2-<v>-multiarch-USB.img.zip.
+    _Rule("supergrub2", r"supergrub2-(?P<v>\d+\.\d+s\d+)-multiarch-USB\.img", "usb"),
     _Rule("hrmpf", rf"hrmpf-x86_64-{DATE8}\.iso", "standard"),
     _Rule("caine", r"caine(?P<v>\d+(?:\.\d+)?)\.iso", "standard"),       # caine14.0.iso, caine11.iso
 

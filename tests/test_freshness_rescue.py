@@ -159,7 +159,11 @@ SG2 = "https://sourceforge.net/projects/supergrub2/rss?limit=100"
 
 def _sg2(ver, *platforms):
     folder = f"/{ver}/super_grub2_disk_{ver}/"
+    # The classic USB image beside the Secure Boot one is not in the catalog.
     return [folder + f"supergrub2-classic-{ver}-{p}-CD.iso" for p in platforms] + [
+        folder + f"supergrub2-classic-{ver}-multiarch-USB.img.zip",
+        folder + f"supergrub2-{ver}-multiarch-USB.img.zip",
+        folder + f"supergrub2-{ver}-multiarch-USB.img.zip.sha256",
         folder + f"supergrub2-classic-{ver}-x86_64_efi-STANDALONE.EFI", f"/{ver}/SHA256SUMS"]
 
 
@@ -170,7 +174,9 @@ SG2_PATHS = [*_sg2("2.06s4", *_ALL), *_sg2("2.06s10", *_ALL), *_sg2("2.08s1-beta
 SG2_FEED = _rss(*SG2_PATHS)
 SG2_SUMS = "https://downloads.sourceforge.net/project/supergrub2/2.06s10/SHA256SUMS"
 SG2_SUMS_TXT = "".join(f"{_hash('sg', p, 64)}  ./super_grub2_disk_2.06s10/supergrub2-classic-2.06s10-{p}-CD.iso\n"
-                       for p in _ALL)
+                       for p in _ALL) + "".join(
+    f"{_hash('sg', name, 64)}  ./super_grub2_disk_2.06s10/{name}\n"
+    for name in ("supergrub2-classic-2.06s10-multiarch-USB.img.zip", "supergrub2-2.06s10-multiarch-USB.img.zip"))
 
 # ------------------------------------------------------------------- hrmpf
 
@@ -221,6 +227,9 @@ CASES = {
         Case(pages={SG2: SG2_FEED, SG2_SUMS: SG2_SUMS_TXT}, flavor=f, newest="2.06s10",
              filename=f"supergrub2-classic-2.06s10-{p}-CD.iso", newest_urls=(SG2,))
         for f, p in (("multiarch", "multiarch"), ("x86_64-efi", "x86_64_efi"), ("i386-pc", "i386_pc"))
+    ] + [
+        Case(pages={SG2: SG2_FEED, SG2_SUMS: SG2_SUMS_TXT}, flavor="usb", newest="2.06s10",
+             filename="supergrub2-2.06s10-multiarch-USB.img", newest_urls=(SG2,)),
     ],
     "hrmpf": Case(pages={HRMPF: HRMPF_JSON}, flavor="standard", newest="20251231",
                   filename="hrmpf-x86_64-20251231.iso", newest_urls=(HRMPF,)),
@@ -358,14 +367,19 @@ def test_super_grub2_refuses_a_newest_release_without_the_image(monkeypatch):
     feed = _rss("/2.12s1/super_grub2_disk_2.12s1/supergrub2-2.12s1-multiarch-CD.iso", "/2.12s1/SHA256SUMS",
                 *_sg2("2.06s10", *_ALL))
     recipe, session = use(monkeypatch, SuperGrub2Recipe(), {SG2: feed})
-    with pytest.raises(ScrapeError, match="2.12s1"):
-        recipe.fetch_download_info("multiarch")
+    for flavor in ("multiarch", "usb"):
+        with pytest.raises(ScrapeError, match="2.12s1"):
+            recipe.fetch_download_info(flavor)
     assert not session.missing
 
 
 def test_super_grub2_and_systemrescue_take_the_published_sha256(monkeypatch):
     recipe, _ = use(monkeypatch, SuperGrub2Recipe(), {SG2: SG2_FEED, SG2_SUMS: SG2_SUMS_TXT})
     assert recipe.fetch_download_info("i386-pc").sha256 == _hash("sg", "i386_pc", 64)
+    # The sum is of the .zip, which is what is downloaded and checked.
+    usb = recipe.fetch_download_info("usb")
+    assert (usb.sha256, usb.archive) == (_hash("sg", "supergrub2-2.06s10-multiarch-USB.img.zip", 64), "zip")
+    assert usb.url.endswith("/2.06s10/super_grub2_disk_2.06s10/supergrub2-2.06s10-multiarch-USB.img.zip")
 
     recipe, _ = use(monkeypatch, SystemRescueRecipe(), {
         SYSRESC: SYSRESC_FEED, SYSRESC_SHA: "AB" * 32 + " *systemrescue-13.02-amd64.iso\n"})

@@ -279,12 +279,15 @@ class SuperGrub2Recipe(DistroRecipe):
     name = "Super GRUB2 Disk"
     description = "Boots an installed system whose own bootloader is broken or missing."
 
-    # flavor -> the platform named in the image file
-    PLATFORMS = {
-        "multiarch": "multiarch",
-        "x86_64-efi": "x86_64_efi",
-        "i386-pc": "i386_pc",
-        "i386-efi": "i386_efi",
+    # flavor -> its image in a release folder, by version. The Secure Boot
+    # build (shim and signed GRUB) is published only as a zipped USB image,
+    # which the downloader unpacks; the "classic" builds are plain ISOs.
+    IMAGES = {
+        "multiarch": "supergrub2-classic-{}-multiarch-CD.iso",
+        "x86_64-efi": "supergrub2-classic-{}-x86_64_efi-CD.iso",
+        "i386-pc": "supergrub2-classic-{}-i386_pc-CD.iso",
+        "i386-efi": "supergrub2-classic-{}-i386_efi-CD.iso",
+        "usb": "supergrub2-{}-multiarch-USB.img.zip",
     }
 
     FLAVORS = [
@@ -292,11 +295,12 @@ class SuperGrub2Recipe(DistroRecipe):
         FlavorInfo("x86_64-efi", "64-bit UEFI"),
         FlavorInfo("i386-pc", "Legacy BIOS"),
         FlavorInfo("i386-efi", "32-bit UEFI"),
+        FlavorInfo("usb", "Multiarch USB image (Secure Boot)"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        platform = self.PLATFORMS.get(flavor_id)
-        if platform is None:
+        image = self.IMAGES.get(flavor_id)
+        if image is None:
             raise ScrapeError(self.name, f"unknown Super GRUB2 Disk image {flavor_id!r}")
         session = self.get_session()
         try:
@@ -305,7 +309,7 @@ class SuperGrub2Recipe(DistroRecipe):
             log.warning(f"[Super GRUB2 Disk] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not read the SourceForge file list ({e})")
 
-        # The newest release folder first, then its image for the platform.
+        # The newest release folder first, then its image for the flavor.
         # The newest image under today's name is the newest release only
         # while the name holds: a next release named differently would leave
         # this one's files, still in the feed, offering this one.
@@ -314,13 +318,15 @@ class SuperGrub2Recipe(DistroRecipe):
         if not finals:
             raise ScrapeError(self.name, "no released Super GRUB2 Disk listed on SourceForge")
         ver = max(finals, key=version_key)
-        fname = f"supergrub2-classic-{ver}-{platform}-CD.iso"
+        fname = image.format(ver)
         path = next((p for p in paths if p.startswith(f"/{ver}/") and p.endswith("/" + fname)), None)
         if path is None:
             raise ScrapeError(self.name, f"Super GRUB2 Disk {ver} lists no {fname} on SourceForge")
+        zipped = fname.endswith(".zip")
         return DownloadInfo(
-            version=ver, filename=fname,
+            version=ver, filename=fname[:-len(".zip")] if zipped else fname,
             url=f"https://downloads.sourceforge.net/project/supergrub2{path}",
+            archive="zip" if zipped else "",
             sha256=published_sha256(
                 session, f"https://downloads.sourceforge.net/project/supergrub2/{ver}/SHA256SUMS", fname,
                 self.name, headers=_CURL))
