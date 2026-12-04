@@ -12,6 +12,7 @@ the specific distro named rather than a generic timeout.
 import concurrent.futures as futures
 import datetime
 import functools
+import os
 import re
 import time
 import warnings
@@ -29,6 +30,19 @@ pytestmark = pytest.mark.network
 TIMEOUT = 30
 HEADERS = {"User-Agent": "curl/8.4.0"}
 ALL = registry.get_all_recipes()
+
+# Entries whose download host refuses GitHub's runners while it serves
+# everyone else, so the weekly sweep there could only ever fail on them. They
+# are still checked wherever else this runs.
+REFUSES_GITHUB = {
+    "pikaos": "iso.pika-os.com answers GitHub's runners 403 and everyone else 200",
+}
+ON_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+def _skipped_here(recipe) -> str:
+    """Why this run does not check `recipe`, or "" if it does."""
+    return REFUSES_GITHUB.get(recipe.key, "") if ON_GITHUB else ""
 
 
 def _misidentified(recipe, flavor_id, info) -> str:
@@ -70,6 +84,8 @@ def _reachable(url: str) -> tuple:
 
 @pytest.mark.parametrize("recipe", ALL, ids=lambda r: r.key)
 def test_first_flavor_resolves_to_a_live_url(recipe):
+    if _skipped_here(recipe):
+        pytest.skip(_skipped_here(recipe))
     flavors = recipe.get_flavors()
     assert flavors, f"{recipe.key} declares no flavors"
 
@@ -251,7 +267,10 @@ def _stale(recipe, flavor_id, info) -> str:
 @pytest.mark.slow
 def test_every_flavor_of_every_recipe():
     """Sweep all flavors at once and report every failure together."""
-    jobs = [(r, f) for r in ALL for f in r.get_flavors()]
+    jobs = [(r, f) for r in ALL if not _skipped_here(r) for f in r.get_flavors()]
+    for r in ALL:
+        if _skipped_here(r):
+            warnings.warn(f"{r.key} not checked here: {_skipped_here(r)}")
 
     # Deliberately gentle: at higher concurrency cdimage.debian.org rate-limits
     # us and the sweep reports failures that are our own fault, not upstream's.
