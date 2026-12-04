@@ -316,6 +316,9 @@ _RULES: List[_Rule] = [
     # test builds are still recognised, so one on a drive is offered them.
     _Rule("puppy", r"TrixiePup64-Wayland-(?P<v>\d{4}-\d{6})\.iso", "trixie"),
     _Rule("puppy", rf"Trixiepup64_Wayland-{V}\.iso", "trixie"),
+    _Rule("puppy", r"TrixiePup64-Retro-(?P<v>\d{4}-\d{6})\.iso", "trixie-retro"),
+    _Rule("puppy", r"(?P<f>ResolutePup64|S15Pup64|VoidPup64)-(?P<v>\d+\.\d+-\d{6})\.iso",
+          {"resolutepup64": "resolute", "s15pup64": "s15", "voidpup64": "void"}),
     _Rule("tinycore", rf"(?P<f>CorePlus|TinyCorePure64|TinyCore|CorePure64|Core)-{V}\.iso",
           _same("coreplus", "tinycorepure64", "tinycore", "corepure64", "core")),
     _Rule("alpine", rf"alpine-(?P<f>standard|extended|virt|xen)-{V}-x86_64\.iso",

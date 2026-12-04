@@ -22,7 +22,11 @@ class PuppyRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("bookworm", "BookwormPup64"),
         FlavorInfo("fossa", "FossaPup64"),
-        FlavorInfo("trixie", "TrixiePup64")
+        FlavorInfo("trixie", "TrixiePup64"),
+        FlavorInfo("resolute", "ResolutePup64 (Ubuntu 26.04)"),
+        FlavorInfo("s15", "S15Pup64 (Slackware 15)"),
+        FlavorInfo("void", "VoidPup64 (Void Linux)"),
+        FlavorInfo("trixie-retro", "TrixiePup64 Retro (X11)"),
     ]
 
     BASE = "https://distro.ibiblio.org/puppylinux/"
@@ -41,10 +45,14 @@ class PuppyRecipe(DistroRecipe):
 
     # flavor -> (folder in SourceForge project pb-gh-releases, the image's
     # whole name). These editions' official builds are published there only,
-    # numbered by base series and build date (2606-261003). The project
-    # publishes SHA-512 sums only.
+    # numbered by base series and build date (2606-261003, 26.04-261202). The
+    # project publishes SHA-512 sums only.
     _SOURCEFORGE = {
         "trixie": ("TrixiePup64Wayland_release", r"TrixiePup64-Wayland-(\d{4}-\d{6})\.iso"),
+        "resolute": ("ResolutePup64_release", r"ResolutePup64-(\d+\.\d+-\d{6})\.iso"),
+        "s15": ("S15Pup64_release", r"S15Pup64-(\d+\.\d+-\d{6})\.iso"),
+        "void": ("VoidPup64_release", r"VoidPup64-(\d+\.\d+-\d{6})\.iso"),
+        "trixie-retro": ("TrixiePup64Retro_release", r"TrixiePup64-Retro-(\d{4}-\d{6})\.iso"),
     }
 
     def _sourceforge(self, session, target: str) -> DownloadInfo:

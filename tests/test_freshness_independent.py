@@ -68,7 +68,12 @@ SLACK_FUTURE = {
 PUP = "https://distro.ibiblio.org/puppylinux/"
 BOOKWORM = PUP + "puppy-bookwormpup/BookwormPup64/"
 FOSSA = PUP + "puppy-fossa/"
-TRIXIE = "https://sourceforge.net/projects/pb-gh-releases/rss?path=/TrixiePup64Wayland_release"
+PB_GH = "https://sourceforge.net/projects/pb-gh-releases/rss?path=/"
+TRIXIE = PB_GH + "TrixiePup64Wayland_release"
+RESOLUTE = PB_GH + "ResolutePup64_release"
+S15 = PB_GH + "S15Pup64_release"
+VOIDPUP = PB_GH + "VoidPup64_release"
+RETRO = PB_GH + "TrixiePup64Retro_release"
 
 PUPPY_PAGES = {
     # 10.0.9 above 10.0.12 is what sorting the folders as text picks.
@@ -91,6 +96,26 @@ PUPPY_PAGES = {
                  "TrixiePup64-Wayland-2606-260801.iso", "TrixiePup64-Wayland-2606-261003.iso",
                  "TrixiePup64-Wayland-ghtest-2612-261101.iso", "TrixiePup64-Wayland-2601-260502.iso",
                  "TrixiePup64-Wayland-2606-260901.iso", "README.txt"),
+    RETRO: _rss("TrixiePup64Retro_release",
+                "SHA512checksums.txt", "TrixiePup64-Retro-2509-261101.iso",
+                "TrixiePup64-Retro-2509-261203.iso", "TrixiePup64-Retro-ghtest-2612-261204.iso",
+                "devx_dpupt64r_2509.sfs", "TrixiePup64-Retro-2412-260502.iso",
+                "TrixiePup64-Retro-2509-261003.iso"),
+    # The other series are not fixed width: 9.10, 22.9 and 22.1 sort above
+    # 26.04, 22.12 and 22.02 as text.
+    RESOLUTE: _rss("ResolutePup64_release",
+                   "devx_upup64rr_26.04.sfs", "ResolutePup64-26.04-261101.iso",
+                   "ResolutePup64-9.10-251201.iso", "ResolutePup64-26.04-261202.iso",
+                   "ResolutePup64-ghtest-26.10-261203.iso", "ResolutePup64-26.04-261003.iso",
+                   "SHA512checksums.txt"),
+    S15: _rss("S15Pup64_release",
+              "kernel_sources-6.18.66-kernel-kit.sfs", "S15Pup64-22.12-261101.iso",
+              "S15Pup64-22.12-261202.iso", "S15Pup64-22.13-rc1-261203.iso",
+              "S15Pup64-22.9-260901.iso", "S15Pup64-22.12-261003.iso", "devx_s15pup64_22.12.sfs"),
+    VOIDPUP: _rss("VoidPup64_release",
+                  "docx_vpup64_22.02.sfs", "VoidPup64-22.1-260801.iso",
+                  "VoidPup64-22.02-261202.iso", "VoidPup64-ghtest-22.03-261203.iso",
+                  "VoidPup64-22.02-261101.iso", "xlibre239-ydrv_vpup64_22.02.sfs"),
 }
 
 
@@ -167,6 +192,14 @@ CASES = {
              filename="fossapup64-9.5.iso", newest_urls=(FOSSA,)),
         Case(pages=PUPPY_PAGES, flavor="trixie", newest="2606-261003",
              filename="TrixiePup64-Wayland-2606-261003.iso", newest_urls=(TRIXIE,)),
+        Case(pages=PUPPY_PAGES, flavor="resolute", newest="26.04-261202",
+             filename="ResolutePup64-26.04-261202.iso", newest_urls=(RESOLUTE,)),
+        Case(pages=PUPPY_PAGES, flavor="s15", newest="22.12-261202",
+             filename="S15Pup64-22.12-261202.iso", newest_urls=(S15,)),
+        Case(pages=PUPPY_PAGES, flavor="void", newest="22.02-261202",
+             filename="VoidPup64-22.02-261202.iso", newest_urls=(VOIDPUP,)),
+        Case(pages=PUPPY_PAGES, flavor="trixie-retro", newest="2509-261203",
+             filename="TrixiePup64-Retro-2509-261203.iso", newest_urls=(RETRO,)),
     ],
     "tinycore": [
         _tc("coreplus", "17.1", "CorePlus-17.1.iso"),
@@ -227,6 +260,14 @@ NEWER = [
         "</channel>", "<item><title><![CDATA[/TrixiePup64Wayland_release/"
                       "TrixiePup64-Wayland-2612-261201.iso]]></title></item></channel>")},
      "2612-261201"),
+    ("puppy", "resolute", {RESOLUTE: _rss("ResolutePup64_release", "ResolutePup64-26.04-261202.iso",
+                                          "ResolutePup64-26.10-270102.iso")}, "26.10-270102"),
+    ("puppy", "s15", {S15: _rss("S15Pup64_release", "S15Pup64-22.12-261202.iso",
+                                "S15Pup64-22.12-270102.iso")}, "22.12-270102"),
+    ("puppy", "void", {VOIDPUP: _rss("VoidPup64_release", "VoidPup64-22.02-261202.iso",
+                                     "VoidPup64-22.02-270102.iso")}, "22.02-270102"),
+    ("puppy", "trixie-retro", {RETRO: _rss("TrixiePup64Retro_release", "TrixiePup64-Retro-2509-261203.iso",
+                                           "TrixiePup64-Retro-2606-270102.iso")}, "2606-270102"),
     ("tinycore", "coreplus", {
         TC + "downloads.html": _listing("18.x/x86/release/CorePlus-current.iso"),
         TC + "18.x/x86/release/": _listing("CorePlus-18.0.iso", "CorePlus-current.iso")}, "18.0"),
@@ -254,9 +295,11 @@ def test_slackware_refuses_while_the_newest_dvd_is_not_up(monkeypatch):
         recipe.fetch_download_info("install-dvd")
 
 
-@pytest.mark.parametrize("flavor,sha256", [("bookworm", "b0" * 32), ("fossa", "f0" * 32), ("trixie", "")])
+@pytest.mark.parametrize("flavor,sha256", [
+    ("bookworm", "b0" * 32), ("fossa", "f0" * 32), ("trixie", ""), ("resolute", ""), ("s15", ""),
+    ("void", ""), ("trixie-retro", "")])
 def test_puppy_supplies_the_published_checksum(monkeypatch, flavor, sha256):
-    """TrixiePup64 publishes SHA-512 only, which is not one."""
+    """pb-gh-releases publishes SHA-512 only, which is not one."""
     recipe, _ = use(monkeypatch, PuppyRecipe(), PUPPY_PAGES)
     assert recipe.fetch_download_info(flavor).sha256 == sha256
 
