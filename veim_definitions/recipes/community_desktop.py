@@ -16,6 +16,11 @@ class OpenSUSERecipe(DistroRecipe):
         FlavorInfo("tumbleweed-kde", "Tumbleweed Live (KDE Plasma)"),
         FlavorInfo("tumbleweed-gnome", "Tumbleweed Live (GNOME)"),
         FlavorInfo("tumbleweed-net", "Tumbleweed (Net Install)"),
+        FlavorInfo("tumbleweed-xfce", "Xfce Live"),
+        FlavorInfo("tumbleweed-rescue", "Rescue CD"),
+        FlavorInfo("microos", "MicroOS"),
+        FlavorInfo("tumbleweed-oem-kde", "OEM self-install (KDE)"),
+        FlavorInfo("tumbleweed-oem-gnome", "OEM self-install (GNOME)"),
     ]
 
     MIRROR = "https://download.opensuse.org/"
@@ -31,6 +36,18 @@ class OpenSUSERecipe(DistroRecipe):
         "tumbleweed-gnome": ("tumbleweed/iso/",
                              r"openSUSE-Tumbleweed-GNOME-Live-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
         "tumbleweed-net": ("tumbleweed/iso/", r"openSUSE-Tumbleweed-NET-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        "tumbleweed-xfce": ("tumbleweed/iso/",
+                            r"openSUSE-Tumbleweed-XFCE-Live-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        "tumbleweed-rescue": ("tumbleweed/iso/",
+                              r"openSUSE-Tumbleweed-Rescue-CD-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        "microos": ("tumbleweed/iso/", r"openSUSE-MicroOS-DVD-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        # Self-installing: they write a preconfigured system to the disk.
+        # "n" is the image's own version, the same from one snapshot to the next.
+        "tumbleweed-oem-kde": ("tumbleweed/appliances/iso/",
+                               r"Tumbleweed-OEM\.x86_64-(?P<n>\d+(?:\.\d+)*)-KDE-Snapshot(?P<v>\d{8})\.install\.iso"),
+        "tumbleweed-oem-gnome": ("tumbleweed/appliances/iso/",
+                                 r"Tumbleweed-OEM\.x86_64-(?P<n>\d+(?:\.\d+)*)-GNOME-Snapshot(?P<v>\d{8})"
+                                 r"\.install\.iso"),
     }
 
     def _listing(self, session, path: str) -> List[str]:

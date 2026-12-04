@@ -149,10 +149,14 @@ _RULES: List[_Rule] = [
     # offered its update to the current release.
     _Rule("opensuse_leap", rf"openSUSE-Leap-{V}-(?P<f>DVD|NET)-x86_64-Current\.iso",
           {"dvd": "leap-dvd", "net": "leap-net"}),
-    _Rule("opensuse", r"openSUSE-Tumbleweed-(?P<f>DVD|KDE-Live|GNOME-Live|NET)-x86_64"
+    _Rule("opensuse", r"openSUSE-Tumbleweed-(?P<f>DVD|KDE-Live|GNOME-Live|XFCE-Live|Rescue-CD|NET)-x86_64"
                       r"-Snapshot(?P<v>\d{8})-Media\.iso",
           {"dvd": "tumbleweed-dvd", "kde-live": "tumbleweed-kde",
-           "gnome-live": "tumbleweed-gnome", "net": "tumbleweed-net"}),
+           "gnome-live": "tumbleweed-gnome", "xfce-live": "tumbleweed-xfce",
+           "rescue-cd": "tumbleweed-rescue", "net": "tumbleweed-net"}),
+    _Rule("opensuse", r"openSUSE-MicroOS-DVD-x86_64-Snapshot(?P<v>\d{8})-Media\.iso", "microos"),
+    _Rule("opensuse", r"Tumbleweed-OEM\.x86_64-\d+(?:\.\d+)*-(?P<f>KDE|GNOME)-Snapshot(?P<v>\d{8})\.install\.iso",
+          {"kde": "tumbleweed-oem-kde", "gnome": "tumbleweed-oem-gnome"}),
     _Rule("nixos", r"nixos-(?P<f>graphical|minimal)-(?P<v>\d+\.\d+\.\d+)\.[0-9a-f]+-x86_64-linux\.iso",
           _same("graphical", "minimal")),
     # The DVD alone is numbered ("dvd1").

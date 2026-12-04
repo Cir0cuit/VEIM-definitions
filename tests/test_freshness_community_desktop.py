@@ -38,19 +38,56 @@ def _suse_sum(path, name):
 
 
 TW = SUSE + "tumbleweed/iso/?jsontable"
+TW_APPLIANCES = SUSE + "tumbleweed/appliances/iso/?jsontable"
 LEAP_PAGE = "https://get.opensuse.org/leap/"
 LEAP16 = SUSE + "distribution/leap/16.0/offline/?jsontable"
+# Every Tumbleweed image is named for its snapshot, and the newest of each
+# has another image dated after it: MicroOS's or another architecture's.
+TW_NEWEST = {
+    "tumbleweed-xfce": "openSUSE-Tumbleweed-XFCE-Live-x86_64-Snapshot20261003-Media.iso",
+    "tumbleweed-rescue": "openSUSE-Tumbleweed-Rescue-CD-x86_64-Snapshot20261003-Media.iso",
+    "microos": "openSUSE-MicroOS-DVD-x86_64-Snapshot20261005-Media.iso",
+}
+TW_OEM_NEWEST = {
+    "tumbleweed-oem-kde": "Tumbleweed-OEM.x86_64-1.0.0-KDE-Snapshot20261003.install.iso",
+    "tumbleweed-oem-gnome": "Tumbleweed-OEM.x86_64-1.0.0-GNOME-Snapshot20261003.install.iso",
+}
 SUSE_PAGES = {
     TW: _jsontable(
         "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",
         "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20260912-Media.iso",
         "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso",
         "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso.sha256",
+        "openSUSE-MicroOS-DVD-x86_64-Snapshot20260930-Media.iso",
         "openSUSE-MicroOS-DVD-x86_64-Snapshot20261005-Media.iso",
+        "openSUSE-MicroOS-DVD-x86_64-Snapshot20261005-Media.iso.sha256",
+        "openSUSE-MicroOS-DVD-aarch64-Snapshot20261008-Media.iso",
+        "openSUSE-MicroOS-DVD-x86_64-Current.iso",
         "openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot20261001-Media.iso",
+        "openSUSE-Tumbleweed-XFCE-Live-x86_64-Snapshot20260919-Media.iso",
+        "openSUSE-Tumbleweed-XFCE-Live-x86_64-Snapshot20261003-Media.iso",
+        "openSUSE-Tumbleweed-XFCE-Live-x86_64-Snapshot20261003-Media.iso.sha256",
+        "openSUSE-Tumbleweed-XFCE-Live-aarch64-Snapshot20261008-Media.iso",
+        "openSUSE-Tumbleweed-XFCE-Live-x86_64-Current.iso",
+        "openSUSE-Tumbleweed-Rescue-CD-x86_64-Current.iso",
+        "openSUSE-Tumbleweed-Rescue-CD-x86_64-Snapshot20261003-Media.iso",
+        "openSUSE-Tumbleweed-Rescue-CD-x86_64-Snapshot20261003-Media.iso.sha256",
+        "openSUSE-Tumbleweed-Rescue-CD-x86_64-Snapshot20260919-Media.iso",
         "openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot20261003-Media.iso",
         "openSUSE-Tumbleweed-KDE-Live-x86_64-Current.iso",
         "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20260919-Media.iso"),
+    TW_APPLIANCES: _jsontable(
+        "Tumbleweed-OEM.x86_64-KDE.iso",
+        "Tumbleweed-OEM.x86_64-1.0.0-KDE-Snapshot20260928.install.iso",
+        "Tumbleweed-OEM.x86_64-1.0.0-KDE-Snapshot20261003.install.iso",
+        "Tumbleweed-OEM.x86_64-1.0.0-KDE-Snapshot20261003.install.iso.sha256",
+        "Tumbleweed-OEM.x86_64-1.0.0-KDE-Snapshot20261003.cdx.json",
+        "Tumbleweed-OEM.aarch64-1.0.0-KDE-Snapshot20261008.install.iso",
+        "Tumbleweed-OEM.x86_64-1.0.0-GNOME-Snapshot20261003.install.iso",
+        "Tumbleweed-OEM.x86_64-1.0.0-GNOME-Snapshot20261003.install.iso.sha256",
+        "openSUSE-MicroOS.x86_64-16.0.0-SelfInstall-Snapshot20261005.install.iso",
+        "Tumbleweed-OEM.x86_64-GNOME.iso",
+        "Tumbleweed-OEM.x86_64-1.0.0-GNOME-Snapshot20260928.install.iso"),
     # A redirect to the current release; 16.1 is linked, and linked more
     # often, while it is a release candidate.
     LEAP_PAGE: ('<meta http-equiv="refresh" content="0; url=/leap/16.0/" />'
@@ -68,6 +105,8 @@ SUSE_PAGES = {
         "Leap-16.1-offline-installer-x86_64-Build53.1.install.iso"),
     SUSE + "distribution/leap/15.6/iso/?jsontable": _jsontable("openSUSE-Leap-15.6-DVD-x86_64-Current.iso"),
     **_suse_sum("tumbleweed/iso/", "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso"),
+    **{k: v for name in TW_NEWEST.values() for k, v in _suse_sum("tumbleweed/iso/", name).items()},
+    **{k: v for name in TW_OEM_NEWEST.values() for k, v in _suse_sum("tumbleweed/appliances/iso/", name).items()},
 }
 
 # ---------------------------------------------------------------- NixOS
@@ -231,6 +270,12 @@ CASES = {
              extra={"sha256": SUM}),
         Case(pages=SUSE_PAGES, flavor="tumbleweed-kde", newest="20261003",
              filename="openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot20261003-Media.iso", newest_urls=(TW,)),
+        *(Case(pages=SUSE_PAGES, flavor=flavor, newest=name.split("Snapshot")[1][:8], filename=name,
+               newest_urls=(TW,), extra={"sha256": SUM})
+          for flavor, name in TW_NEWEST.items()),
+        *(Case(pages=SUSE_PAGES, flavor=flavor, newest="20261003", filename=name,
+               newest_urls=(TW_APPLIANCES,), extra={"sha256": SUM})
+          for flavor, name in TW_OEM_NEWEST.items()),
     ],
     "opensuse_leap": [
         Case(pages=SUSE_PAGES, flavor="leap-dvd", newest="16.0 (Build 178.27)",
