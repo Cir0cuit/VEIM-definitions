@@ -39,34 +39,41 @@ class PuppyRecipe(DistroRecipe):
         "fossa": ("puppy-fossa/", r"fossapup64-(\d+(?:\.\d+)+)\.iso", ".sha256.txt"),
     }
 
-    def _trixie(self, session) -> DownloadInfo:
-        """TrixiePup64's official builds, which are on SourceForge only.
+    # flavor -> (folder in SourceForge project pb-gh-releases, the image's
+    # whole name). These editions' official builds are published there only,
+    # numbered by base series and build date (2606-261003). The project
+    # publishes SHA-512 sums only.
+    _SOURCEFORGE = {
+        "trixie": ("TrixiePup64Wayland_release", r"TrixiePup64-Wayland-(\d{4}-\d{6})\.iso"),
+    }
 
-        The numbered folders on ibiblio (11.4) are a maintainer's test builds,
-        its README says; the "2606 version" folders beside them hold nothing
-        but a redirect here. Reading ibiblio kept this at April's 11.4 while
-        three official builds went out.
+    def _sourceforge(self, session, target: str) -> DownloadInfo:
+        """An edition whose official builds are on SourceForge only.
+
+        TrixiePup64's numbered folders on ibiblio (11.4) are a maintainer's
+        test builds, its README says; the "2606 version" folders beside them
+        hold nothing but a redirect here. Reading ibiblio kept it at April's
+        11.4 while three official builds went out.
         """
-        feed = sourceforge_rss(session, "pb-gh-releases", "path=/TrixiePup64Wayland_release")
+        folder, image = self._SOURCEFORGE[target]
+        feed = sourceforge_rss(session, "pb-gh-releases", f"path=/{folder}")
         found = {}
         for path in re.findall(SOURCEFORGE_PATHS, feed):
-            # Series and build date: 2606-261003.
-            m = re.fullmatch(r'/TrixiePup64Wayland_release/(TrixiePup64-Wayland-(\d{4}-\d{6})\.iso)', path)
+            m = re.fullmatch(rf'/{folder}/({image})', path)
             if m:
                 found[m.group(2)] = m.group(1)
         if not found:
-            raise ScrapeError(self.name, "no TrixiePup64 Wayland image listed on SourceForge")
+            raise ScrapeError(self.name, f"no {target} image listed in pb-gh-releases/{folder}")
         ver = max(found, key=version_key)
         return DownloadInfo(version=ver, filename=found[ver], url=(
-            "https://downloads.sourceforge.net/project/pb-gh-releases/"
-            f"TrixiePup64Wayland_release/{found[ver]}"))
+            f"https://downloads.sourceforge.net/project/pb-gh-releases/{folder}/{found[ver]}"))
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         target = flavor_id.lower()
         try:
-            if target == "trixie":
-                return self._trixie(session)
+            if target in self._SOURCEFORGE:
+                return self._sourceforge(session, target)
             if target not in self._RELEASE_DIRS:
                 raise ScrapeError(self.name, f"unknown Puppy edition {flavor_id!r}")
             parent, image, sums = self._RELEASE_DIRS[target]
