@@ -109,6 +109,40 @@ SUSE_PAGES = {
     **{k: v for name in TW_OEM_NEWEST.values() for k, v in _suse_sum("tumbleweed/appliances/iso/", name).items()},
 }
 
+# Leap's self-installing images, with 16.1 current and 16.2 in beta. Build 3.9
+# sorts above 3.31 as text; the real-time Immutable is numbered above the
+# newest Base.
+LEAP161_APPLIANCES = SUSE + "distribution/leap/16.1/appliances/iso/?jsontable"
+LEAP_APPLIANCE_NEWEST = {
+    "leap-oem-kde": "Leap-16.1-OEM.x86_64-16.1.0-KDE-Build3.31.install.iso",
+    "leap-oem-gnome": "Leap-16.1-OEM.x86_64-16.1.0-GNOME-Build3.31.install.iso",
+    "leap-immutable": "Leap-16.1-Immutable.x86_64-Base-SelfInstall-Build3.31.iso",
+}
+LEAP161_PAGES = {
+    LEAP_PAGE: ('<meta http-equiv="refresh" content="0; url=/leap/16.1/" />'
+                + _links("/leap/16.2/", "/leap/16.1/", "/leap/16.2/#beta", "/leap/16.0/")),
+    LEAP161_APPLIANCES: _jsontable(
+        "Leap-16.1-OEM.x86_64-KDE.iso",
+        "Leap-16.1-OEM.x86_64-16.1.0-KDE-Build3.9.install.iso",
+        "Leap-16.1-OEM.x86_64-16.1.0-KDE-Build3.31.install.iso",
+        "Leap-16.1-OEM.x86_64-16.1.0-KDE-Build3.31.install.iso.sha256",
+        "Leap-16.1-OEM.x86_64-16.1.0-GNOME-Build3.31.install.iso",
+        "Leap-16.1-OEM.x86_64-16.1.0-GNOME-Build3.31.install.iso.sha256",
+        "Leap-16.1-Immutable.x86_64-Base-RT-SelfInstall-Build3.40.iso",
+        "Leap-16.1-Immutable.x86_64-Base-SelfInstall-Build3.31.iso",
+        "Leap-16.1-Immutable.x86_64-Base-SelfInstall-Build3.31.iso.sha256",
+        "Leap-16.1-Immutable.x86_64-Base-SelfInstall.iso",
+        "Leap-16.1-Immutable.x86_64-Base-SelfInstall-Build3.9.iso",
+        "agama-installer.x86_64-24.0.0-Leap_16.1-Build3.31.iso",
+        "Leap-16.1-OEM.x86_64-16.1.0-GNOME-Build3.9.install.iso"),
+    SUSE + "distribution/leap/16.2/appliances/iso/?jsontable": _jsontable(
+        "Leap-16.2-OEM.x86_64-16.2.0-KDE-Build1.4.install.iso",
+        "Leap-16.2-OEM.x86_64-16.2.0-GNOME-Build1.4.install.iso",
+        "Leap-16.2-Immutable.x86_64-Base-SelfInstall-Build1.4.iso"),
+    **{k: v for name in LEAP_APPLIANCE_NEWEST.values()
+       for k, v in _suse_sum("distribution/leap/16.1/appliances/iso/", name).items()},
+}
+
 # ---------------------------------------------------------------- NixOS
 
 NIX = "https://channels.nixos.org/nixos-{}/latest-nixos-{}-x86_64-linux.iso"
@@ -284,6 +318,9 @@ CASES = {
         Case(pages=SUSE_PAGES, flavor="leap-net", newest="16.0 (Build 178.27)",
              filename="Leap-16.0-online-installer-x86_64-Build178.27.install.iso",
              newest_urls=(LEAP_PAGE, LEAP16)),
+        *(Case(pages=LEAP161_PAGES, flavor=flavor, newest="16.1 (Build 3.31)", filename=name,
+               newest_urls=(LEAP_PAGE, LEAP161_APPLIANCES), extra={"sha256": SUM})
+          for flavor, name in LEAP_APPLIANCE_NEWEST.items()),
     ],
     "nixos": [
         Case(pages=_nix(f), flavor=f, newest="26.05.11275",
@@ -409,6 +446,14 @@ def test_a_newer_release_is_reported_once_it_appears(monkeypatch, name):
     recipe, session = use(monkeypatch, _patched(monkeypatch, key, case)(), {**case.pages, **changed})
     assert recipe.fetch_download_info(case.flavor).version == newest
     assert not session.missing
+
+
+@pytest.mark.parametrize("flavor", LEAP_APPLIANCE_NEWEST)
+def test_leap_15_has_no_self_installing_image(monkeypatch, flavor):
+    pages = {LEAP_PAGE: '<meta http-equiv="refresh" content="0; url=/leap/15.6/" />'}
+    recipe, _ = use(monkeypatch, OpenSUSELeapRecipe(), pages)
+    with pytest.raises(ScrapeError, match="Leap 15.6 is current, and it has no"):
+        recipe.fetch_download_info(flavor)
 
 
 def test_mageia_refuses_a_release_directory_that_has_no_images_yet(monkeypatch):

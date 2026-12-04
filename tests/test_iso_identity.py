@@ -86,6 +86,12 @@ OFFICIAL = [
      "16.0 (Build 178.27)"),
     ("Leap-16.0-online-installer-x86_64-Build178.27.install.iso", "opensuse_leap", "leap-net",
      "16.0 (Build 178.27)"),
+    ("Leap-16.1-OEM.x86_64-16.1.0-KDE-Build3.31.install.iso", "opensuse_leap", "leap-oem-kde",
+     "16.1 (Build 3.31)"),
+    ("Leap-16.0-OEM.x86_64-16.0.0-GNOME-Build18.97.install.iso", "opensuse_leap", "leap-oem-gnome",
+     "16.0 (Build 18.97)"),
+    ("Leap-16.1-Immutable.x86_64-Base-SelfInstall-Build3.31.iso", "opensuse_leap", "leap-immutable",
+     "16.1 (Build 3.31)"),
     ("openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot20260919-Media.iso", "opensuse",
      "tumbleweed-kde", "20260919"),
     ("openSUSE-Tumbleweed-NET-x86_64-Snapshot20260919-Media.iso", "opensuse",
@@ -208,6 +214,10 @@ LEFT_ALONE = [
     # Published, but not in the catalog.
     "openSUSE-MicroOS.x86_64-16.0.0-SelfInstall-Snapshot20261202.install.iso",
     "openSUSE-Tumbleweed-XFCE-Live-aarch64-Snapshot20261202-Media.iso",
+    "Leap-16.1-Immutable.x86_64-Base-RT-SelfInstall-Build3.31.iso",
+    "Leap-16.1-OEM.x86_64-15.6.0-KDE-Build3.31.install.iso",  # a release that is not its own
+    "Leap-16.1-OEM.x86_64-KDE.iso",
+    "Leap-16.1-Immutable.x86_64-Base-SelfInstall.iso",
     "latest-nixos-minimal-x86_64-linux.iso",
     "Rocky-10-latest-x86_64-dvd.iso",
     "AlmaLinux-10-latest-x86_64-boot.iso",

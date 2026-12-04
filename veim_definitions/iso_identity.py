@@ -143,8 +143,14 @@ _RULES: List[_Rule] = [
           _same("core", "education")),
     _Rule("kde_neon", r"neon-user-desk(?:top)?-(?P<v>\d{8}-\d{4})\.iso", "user"),
     _Rule("opensuse_leap", r"Leap-(?P<v>\d+\.\d+)-(?P<f>offline|online)-installer-x86_64"
-                      r"-Build(?P<b>[\d.]+)\.install\.iso",
+                           r"-Build(?P<b>[\d.]+)\.install\.iso",
           {"offline": "leap-dvd", "online": "leap-net"}, version="{v} (Build {b})"),
+    _Rule("opensuse_leap", r"Leap-(?P<v>\d+\.\d+)-OEM\.x86_64-(?P=v)\.\d+-(?P<f>KDE|GNOME)"
+                           r"-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso",
+          {"kde": "leap-oem-kde", "gnome": "leap-oem-gnome"}, version="{v} (Build {b})"),
+    _Rule("opensuse_leap", r"Leap-(?P<v>\d+\.\d+)-Immutable\.x86_64-Base-SelfInstall"
+                           r"-Build(?P<b>\d+(?:\.\d+)*)\.iso",
+          "leap-immutable", version="{v} (Build {b})"),
     # Leap 15 and earlier. Still recognised, so that one left on a drive is
     # offered its update to the current release.
     _Rule("opensuse_leap", rf"openSUSE-Leap-{V}-(?P<f>DVD|NET)-x86_64-Current\.iso",

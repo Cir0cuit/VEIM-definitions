@@ -100,6 +100,9 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
     FLAVORS = [
         FlavorInfo("leap-dvd", "Leap (DVD)"),
         FlavorInfo("leap-net", "Leap (Net Install)"),
+        FlavorInfo("leap-oem-kde", "OEM self-install (KDE)"),
+        FlavorInfo("leap-oem-gnome", "OEM self-install (GNOME)"),
+        FlavorInfo("leap-immutable", "Immutable (self-install)"),
     ]
 
     # Where openSUSE itself says which Leap is current. The mirror cannot: it
@@ -114,6 +117,14 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
     LEAP16 = {
         "leap-dvd": ("offline/", r"Leap-{v}-offline-installer-x86_64-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso"),
         "leap-net": ("offline/", r"Leap-{v}-online-installer-x86_64-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso"),
+        # Self-installing images, from 16.0 (OEM) and 16.1 (Immutable). The
+        # OEM ones carry the release again as "16.1.0".
+        "leap-oem-kde": ("appliances/iso/",
+                         r"Leap-{v}-OEM\.x86_64-{v}\.\d+-KDE-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso"),
+        "leap-oem-gnome": ("appliances/iso/",
+                           r"Leap-{v}-OEM\.x86_64-{v}\.\d+-GNOME-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso"),
+        "leap-immutable": ("appliances/iso/",
+                           r"Leap-{v}-Immutable\.x86_64-Base-SelfInstall-Build(?P<b>\d+(?:\.\d+)*)\.iso"),
     }
     # Leap 15 and earlier, one image per release under a fixed name.
     LEAP15 = {
