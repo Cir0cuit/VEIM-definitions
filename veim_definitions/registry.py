@@ -13,7 +13,8 @@ from veim_definitions.recipes.rescue import (
     NetbootRecipe, SystemRescueRecipe, MemtestRecipe, SuperGrub2Recipe, HrmpfRecipe)
 from veim_definitions.recipes.lightweight import PuppyRecipe, TinyCoreRecipe, AlpineRecipe
 from veim_definitions.recipes.gaming import BazziteRecipe, GarudaRecipe, CachyOSRecipe, NobaraRecipe, PikaOSRecipe
-from veim_definitions.recipes.community_desktop import OpenSUSERecipe, NixOSRecipe, ElementaryRecipe, TuxedoRecipe, MageiaRecipe
+from veim_definitions.recipes.community_desktop import (
+    OpenSUSERecipe, OpenSUSELeapRecipe, NixOSRecipe, ElementaryRecipe, TuxedoRecipe, MageiaRecipe)
 from veim_definitions.recipes.specialized import ArtixRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe
 from veim_definitions.recipes.debian_family import (
     MXLinuxRecipe, AntiXRecipe, DevuanRecipe, Q4OSRecipe, GrmlRecipe)
@@ -41,6 +42,8 @@ MOVED_FLAVORS = {
     ("fedora", "cinnamon"): "fedora_spins",
     ("fedora", "xfce"): "fedora_spins",
     ("fedora", "budgie"): "fedora_spins",
+    ("opensuse", "leap-dvd"): "opensuse_leap",
+    ("opensuse", "leap-net"): "opensuse_leap",
 }
 
 # Every entry in the catalog, and the filter chip it appears under.
@@ -61,6 +64,7 @@ CATALOG = {
     FedoraLabsRecipe: "General Purpose",
     DebianRecipe: "General Purpose",
     OpenSUSERecipe: "General Purpose",
+    OpenSUSELeapRecipe: "General Purpose",
     KDENeonRecipe: "General Purpose",
     MageiaRecipe: "General Purpose",
     MXLinuxRecipe: "General Purpose",

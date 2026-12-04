@@ -5,23 +5,20 @@ from veim_definitions.common import (
 from veim_definitions.common import log
 
 class OpenSUSERecipe(DistroRecipe):
+    """openSUSE Tumbleweed. Leap is OpenSUSELeapRecipe, which reads the same
+    mirror the same way."""
     key = "opensuse"
-    name = "openSUSE"
-    description = "Enterprise-grade Linux distribution with YaST and Snapper Btrfs integration."
+    name = "openSUSE Tumbleweed"
+    description = "openSUSE's rolling release, every snapshot tested with openQA, with YaST and Snapper Btrfs rollback."
 
     FLAVORS = [
         FlavorInfo("tumbleweed-dvd", "Tumbleweed (DVD)"),
         FlavorInfo("tumbleweed-kde", "Tumbleweed Live (KDE Plasma)"),
         FlavorInfo("tumbleweed-gnome", "Tumbleweed Live (GNOME)"),
         FlavorInfo("tumbleweed-net", "Tumbleweed (Net Install)"),
-        FlavorInfo("leap-dvd", "Leap (DVD)"),
-        FlavorInfo("leap-net", "Leap (Net Install)")
     ]
 
     MIRROR = "https://download.opensuse.org/"
-    # Where openSUSE itself says which Leap is current. The mirror cannot: it
-    # already carries images for the next release while that is still a beta.
-    LEAP_PAGE = "https://get.opensuse.org/leap/"
 
     # flavor -> the part of a Tumbleweed image name that says which one it is
     TUMBLEWEED = {
@@ -54,6 +51,36 @@ class OpenSUSERecipe(DistroRecipe):
         snapshot = max(found)
         return DownloadInfo(version=snapshot, filename=found[snapshot],
                             url=f"{self.MIRROR}tumbleweed/iso/{found[snapshot]}")
+
+    def _resolve(self, session, target: str) -> DownloadInfo:
+        if target not in self.TUMBLEWEED:
+            raise ScrapeError(self.name, f"no such edition: {target}")
+        return self._tumbleweed(session, self.TUMBLEWEED[target])
+
+    def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        session = self.get_session()
+        try:
+            return self._resolve(session, flavor_id.lower())
+        except ScrapeError:
+            raise
+        except Exception as e:
+            log.warning(f"[{self.name}] Scrape error: {e}")
+            raise ScrapeError(self.name, f"could not read the openSUSE mirror ({e})")
+
+
+class OpenSUSELeapRecipe(OpenSUSERecipe):
+    key = "opensuse_leap"
+    name = "openSUSE Leap"
+    description = "openSUSE's regular release, built from SUSE Linux Enterprise, with YaST and Snapper Btrfs integration."
+
+    FLAVORS = [
+        FlavorInfo("leap-dvd", "Leap (DVD)"),
+        FlavorInfo("leap-net", "Leap (Net Install)"),
+    ]
+
+    # Where openSUSE itself says which Leap is current. The mirror cannot: it
+    # already carries images for the next release while that is still a beta.
+    LEAP_PAGE = "https://get.opensuse.org/leap/"
 
     def _current_leap(self, session) -> str:
         """The release get.opensuse.org/leap/ redirects to.
@@ -97,18 +124,10 @@ class OpenSUSERecipe(DistroRecipe):
                                     url=f"{self.MIRROR}distribution/leap/{version}/iso/{fname}")
         raise ScrapeError(self.name, f"Leap {version} is current, but the mirror lists no image for it")
 
-    def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        target = flavor_id.lower()
-        session = self.get_session()
-        try:
-            if target in self.TUMBLEWEED:
-                return self._tumbleweed(session, self.TUMBLEWEED[target])
-            return self._leap(session, offline=target != "leap-net")
-        except ScrapeError:
-            raise
-        except Exception as e:
-            log.warning(f"[openSUSE] Scrape error: {e}")
-            raise ScrapeError(self.name, f"could not read the openSUSE mirror ({e})")
+    def _resolve(self, session, target: str) -> DownloadInfo:
+        if target not in ("leap-dvd", "leap-net"):
+            raise ScrapeError(self.name, f"no such edition: {target}")
+        return self._leap(session, offline=target == "leap-dvd")
 
 
 class NixOSRecipe(DistroRecipe):

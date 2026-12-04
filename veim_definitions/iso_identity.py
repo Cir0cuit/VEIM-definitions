@@ -142,12 +142,12 @@ _RULES: List[_Rule] = [
     _Rule("zorin", rf"Zorin-OS-{V}-(?P<f>Core|Education)-64-bit\.iso",
           _same("core", "education")),
     _Rule("kde_neon", r"neon-user-desk(?:top)?-(?P<v>\d{8}-\d{4})\.iso", "user"),
-    _Rule("opensuse", r"Leap-(?P<v>\d+\.\d+)-(?P<f>offline|online)-installer-x86_64"
+    _Rule("opensuse_leap", r"Leap-(?P<v>\d+\.\d+)-(?P<f>offline|online)-installer-x86_64"
                       r"-Build(?P<b>[\d.]+)\.install\.iso",
           {"offline": "leap-dvd", "online": "leap-net"}, version="{v} (Build {b})"),
     # Leap 15 and earlier. Still recognised, so that one left on a drive is
     # offered its update to the current release.
-    _Rule("opensuse", rf"openSUSE-Leap-{V}-(?P<f>DVD|NET)-x86_64-Current\.iso",
+    _Rule("opensuse_leap", rf"openSUSE-Leap-{V}-(?P<f>DVD|NET)-x86_64-Current\.iso",
           {"dvd": "leap-dvd", "net": "leap-net"}),
     _Rule("opensuse", r"openSUSE-Tumbleweed-(?P<f>DVD|KDE-Live|GNOME-Live|NET)-x86_64"
                       r"-Snapshot(?P<v>\d{8})-Media\.iso",

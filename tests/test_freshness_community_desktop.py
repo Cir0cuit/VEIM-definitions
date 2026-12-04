@@ -7,7 +7,7 @@ import pytest
 
 from veim_definitions.iso_identity import identify
 from veim_definitions.recipes.community_desktop import (
-    ElementaryRecipe, MageiaRecipe, NixOSRecipe, OpenSUSERecipe, TuxedoRecipe)
+    ElementaryRecipe, MageiaRecipe, NixOSRecipe, OpenSUSELeapRecipe, OpenSUSERecipe, TuxedoRecipe)
 from veim_definitions.recipes.modern_desktop import KDENeonRecipe, LinuxLiteRecipe, PopOSRecipe, ZorinRecipe
 from veim_definitions.common import ScrapeError
 from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, use
@@ -222,6 +222,8 @@ CASES = {
              filename="openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso", newest_urls=(TW,)),
         Case(pages=SUSE_PAGES, flavor="tumbleweed-kde", newest="20261003",
              filename="openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot20261003-Media.iso", newest_urls=(TW,)),
+    ],
+    "opensuse_leap": [
         Case(pages=SUSE_PAGES, flavor="leap-dvd", newest="16.0 (Build 178.27)",
              filename="Leap-16.0-offline-installer-x86_64-Build178.27.install.iso",
              newest_urls=(LEAP_PAGE, LEAP16)),
@@ -276,8 +278,9 @@ CASES = {
 }
 EXEMPT = {}
 
-RECIPES = {cls.key: cls for cls in (OpenSUSERecipe, NixOSRecipe, ElementaryRecipe, TuxedoRecipe, MageiaRecipe,
-                                    PopOSRecipe, KDENeonRecipe, ZorinRecipe, LinuxLiteRecipe)}
+RECIPES = {cls.key: cls for cls in (OpenSUSERecipe, OpenSUSELeapRecipe, NixOSRecipe, ElementaryRecipe,
+                                    TuxedoRecipe, MageiaRecipe, PopOSRecipe, KDENeonRecipe, ZorinRecipe,
+                                    LinuxLiteRecipe)}
 
 
 def _cases():
@@ -317,7 +320,7 @@ def test_the_published_checksum_comes_with_it(monkeypatch, key, case):
 
 # What each project publishes next: the pages that change, and what must be reported then.
 NEWER = {
-    "opensuse-leap": (CASES["opensuse"][2], {
+    "opensuse_leap": (CASES["opensuse_leap"][0], {
         LEAP_PAGE: '<meta http-equiv="refresh" content="0; url=/leap/16.1/" />' + _links("/leap/16.0/"),
         SUSE + "distribution/leap/16.1/offline/?jsontable": _jsontable(
             "Leap-16.1-offline-installer-x86_64-Build61.4.install.iso",

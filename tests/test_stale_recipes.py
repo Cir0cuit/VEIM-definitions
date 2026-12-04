@@ -20,7 +20,8 @@ import json
 import pytest
 
 from veim_definitions.common import ScrapeError
-from veim_definitions.recipes.community_desktop import NixOSRecipe, OpenSUSERecipe, TuxedoRecipe
+from veim_definitions.recipes.community_desktop import (
+    NixOSRecipe, OpenSUSELeapRecipe, OpenSUSERecipe, TuxedoRecipe)
 from veim_definitions.recipes.enterprise import RockyLinuxRecipe
 from veim_definitions.recipes.gaming import BazziteRecipe
 from veim_definitions.recipes.modern_desktop import PopOSRecipe
@@ -137,7 +138,7 @@ OPENSUSE = {
 
 
 def test_leap_is_the_release_opensuse_calls_current(monkeypatch):
-    recipe, _ = _with(monkeypatch, OpenSUSERecipe(), OPENSUSE)
+    recipe, _ = _with(monkeypatch, OpenSUSELeapRecipe(), OPENSUSE)
 
     dvd = recipe.fetch_download_info("leap-dvd")
     assert dvd.version == "16.0 (Build 178.27)", "178.9 sorts above 178.27 as text"
@@ -151,7 +152,7 @@ def test_leap_is_the_release_opensuse_calls_current(monkeypatch):
 def test_leap_does_not_fall_back_to_an_older_release(monkeypatch):
     pages = dict(OPENSUSE)
     pages[SUSE + "distribution/leap/16.0/offline/?jsontable"] = _jsontable("README")
-    recipe, _ = _with(monkeypatch, OpenSUSERecipe(), pages)
+    recipe, _ = _with(monkeypatch, OpenSUSELeapRecipe(), pages)
 
     with pytest.raises(ScrapeError):
         recipe.fetch_download_info("leap-dvd")
@@ -163,6 +164,18 @@ def test_tumbleweed_reports_the_snapshot_not_a_label(monkeypatch):
 
     assert info.version == "20260919"
     assert info.filename == "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20260919-Media.iso"
+
+
+@pytest.mark.parametrize("recipe, flavor", [(OpenSUSERecipe(), "leap-dvd"),
+                                            (OpenSUSELeapRecipe(), "tumbleweed-dvd")])
+def test_opensuse_refuses_the_other_entrys_flavor_without_asking(monkeypatch, recipe, flavor):
+    """A flavor that moved, or was never here, is no edition of this entry.
+    Before the split anything not Tumbleweed was served as Leap DVD."""
+    recipe, session = _with(monkeypatch, recipe, OPENSUSE)
+
+    with pytest.raises(ScrapeError, match="no such edition"):
+        recipe.fetch_download_info(flavor)
+    assert session.asked == []
 
 
 # -------------------------------------------------------------------- NixOS
