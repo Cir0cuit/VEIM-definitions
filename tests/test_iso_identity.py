@@ -37,6 +37,8 @@ OFFICIAL = [
     ("garuda-hyprland-linux-garuda-260819.iso", "garuda", "hyprland", "260819"),
     ("sparkylinux-2026.06-x86_64-gameover.iso", "sparky_rolling", "rolling-gameover", "2026.06"),
     ("sparkylinux-2026.06-x86_64-xfce.iso", "sparky_rolling", "rolling-xfce", "2026.06"),
+    ("sparkylinux-2026.09-x86_64-minimalgui-labwc.iso", "sparky_rolling", "rolling-minimalgui-labwc",
+     "2026.09"),
     ("TinyCorePure64-16.2.iso", "tinycore", "tinycorepure64", "16.2"),
     ("Core-17.1.iso", "tinycore", "core", "17.1"),
     ("proxmox-backup-server_4.2-1.iso", "proxmox", "backup-server", "4.2-1"),
@@ -209,6 +211,7 @@ LEFT_ALONE = [
     "supergrub2-classic-2.06s5-beta1-multiarch-CD.iso",
     "Fedora-Silverblue-Installer-45_Beta-1.3.x86_64.iso",  # a beta
     "q4os-7.0-x64-plasma.r8-testing.iso",           # a testing build
+    "sparkylinux-2026.01~dev2-x86_64-labwc.iso",    # a development build
     "Win11_25H2_English_x64.iso",
     "HBCD_PE_x64.iso",
     "memtest.iso",

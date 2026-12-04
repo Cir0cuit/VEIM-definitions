@@ -108,6 +108,7 @@ def _allsums(folder, fname, sha256):
 
 
 SPARKY_STABLE_SUM, SPARKY_MINIMALGUI_SUM, SPARKY_GAMEOVER_SUM = "7a" * 32, "3b" * 32, "c4" * 32
+SPARKY_LABWC_SUM = "5d" * 32
 
 SPARKY_STABLE_LINKS = (
     f"{_IA}/sparkylinux-8.9-x86_64-xfce.iso",
@@ -131,7 +132,14 @@ SPARKY_ROLLING_LINKS = (
     # Its checksums sit in SourceForge's base/ folder, which only this link names.
     f"{_SF}/base/sparkylinux-2026.09-x86_64-minimalgui.iso.allsums.txt/download",
     # Another desktop on the same base; its name only starts like this one's.
+    f"{_IA}-testing/sparkylinux-2026.06-x86_64-minimalgui-labwc.iso",
     f"{_IA}-testing/sparkylinux-2026.12-x86_64-minimalgui-labwc.iso",
+    f"{_SF}/base/sparkylinux-2026.12-x86_64-minimalgui-labwc.iso.sig/download",
+    f"{_SF}/base/sparkylinux-2026.12-x86_64-minimalgui-labwc.iso/download",
+    f"{_SF}/base/sparkylinux-2026.12-x86_64-minimalgui-labwc.iso.allsums.txt/download",
+    # A development build, numbered above every release. YYYY.MM is padded,
+    # so no two rolling releases sort differently as text and as numbers.
+    f"{_SF}/dev/sparkylinux-2027.03~dev1-x86_64-minimalgui-labwc.iso/download",
     f"{_IA}-testing/sparkylinux-2025.12-x86_64-minimalgui.iso",
     f"{_IA}/sparkylinux-8.10-x86_64-minimalgui.iso",
     # Special editions: SourceForge only, a quarter behind the base images.
@@ -266,6 +274,12 @@ CASES = {
              extra={"sha256": SPARKY_GAMEOVER_SUM,
                     "newer": ({SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS, f"{_SF}/gameover/sparkylinux-2026.09-x86_64-gameover.iso/download"),
                                **_allsums("gameover", "sparkylinux-2026.09-x86_64-gameover.iso", "9e" * 32)}, "2026.09")}),
+        Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS),
+                    **_allsums("base", "sparkylinux-2026.12-x86_64-minimalgui-labwc.iso", SPARKY_LABWC_SUM)},
+             flavor="rolling-minimalgui-labwc", newest="2026.12",
+             filename="sparkylinux-2026.12-x86_64-minimalgui-labwc.iso", newest_urls=(SPARKY_ROLLING,),
+             extra={"sha256": SPARKY_LABWC_SUM,
+                    "newer": ({SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS, f"{_IA}-testing/sparkylinux-2027.03-x86_64-minimalgui-labwc.iso")}, "2027.03")}),
     ],
     "tails": [
         Case(pages={TAILS: TAILS_PAGE, TAILS_LATEST: _tails_latest("7.14")},

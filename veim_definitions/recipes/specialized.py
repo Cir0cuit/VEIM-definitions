@@ -162,11 +162,12 @@ class SparkyRollingRecipe(SparkyRecipe):
         FlavorInfo("rolling-kde", "KDE Plasma"),
         FlavorInfo("rolling-lxqt", "LXQt"),
         FlavorInfo("rolling-mate", "MATE"),
-        FlavorInfo("rolling-minimalgui", "MinimalGUI"),
+        FlavorInfo("rolling-minimalgui", "MinimalGUI (Openbox)"),
         FlavorInfo("rolling-minimalcli", "MinimalCLI"),
         FlavorInfo("rolling-gameover", "GameOver"),
         FlavorInfo("rolling-multimedia", "Multimedia"),
         FlavorInfo("rolling-rescue", "Rescue"),
+        FlavorInfo("rolling-minimalgui-labwc", "MinimalGUI (Labwc)"),
     ]
 
     PAGE = "https://sparkylinux.org/download/rolling/"
