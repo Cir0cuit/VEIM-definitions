@@ -116,24 +116,27 @@ def _sf_files(folder, *names):
         f'{n}</a></th></tr>' for n in names) + "</table>"
 
 
-def _manjaro_folder(version, built):
-    full = f"manjaro-kde-{version}-{built}-linux71.iso"
-    return _sf_files(version, full + ".sig", full + ".sha256", full,
-                     f"manjaro-kde-{version}-minimal-{built}-linux618.iso",
-                     # Filed under kde, but GNOME's.
-                     f"manjaro-gnome-{version}-{built}-linux71.iso",
-                     full + ".pkgs")
+def _manjaro_folder(version, built, kernels=("linux618", "linux73")):
+    # Every image in two kernel builds, as 27.0 has them: LTS 6.18 and 7.3,
+    # which sort the other way as numbers.
+    names = []
+    for kernel in kernels:
+        full = f"manjaro-kde-{version}-{built}-{kernel}.iso"
+        names += [full + ".sig", full + ".sha256", full, full + ".pkgs",
+                  f"manjaro-kde-{version}-minimal-{built}-{kernel}.iso"]
+    # Filed under kde, but GNOME's, on an older kernel still.
+    return _sf_files(version, *names, f"manjaro-gnome-{version}-{built}-linux612.iso")
 
 
 MANJARO_SUM = ("https://downloads.sourceforge.net/project/manjarolinux/kde/26.1.10/"
-               "manjaro-kde-26.1.10-261020-linux71.iso.sha256")
+               "manjaro-kde-26.1.10-261020-linux618.iso.sha256")
 MANJARO_PAGES = {
     # 26.1.10 against 26.1.9 is the text-order trap; 26.2.0-rc1 and -pre are
     # the pre-releases above it.
     SF: _sf_folders("26.1.9", "26.2.0-rc1", "26.1.10", "26.2.0-pre", "26.1.2", "25.0.10"),
     SF + "26.1.10/": _manjaro_folder("26.1.10", "261020"),
     SF + "26.1.9/": _manjaro_folder("26.1.9", "260930"),
-    MANJARO_SUM: "e" * 64 + "  manjaro-kde-26.1.10-261020-linux71.iso\n",
+    MANJARO_SUM: "e" * 64 + "  manjaro-kde-26.1.10-261020-linux618.iso\n",
 }
 
 
@@ -231,7 +234,7 @@ CASES = {
              filename="ipxe-arch-2021.07.24.efi", newest_urls=(ARCH_IPXE,)),
     ],
     "manjaro": Case(pages=MANJARO_PAGES, flavor="plasma", newest="26.1.10",
-                    filename="manjaro-kde-26.1.10-261020-linux71.iso",
+                    filename="manjaro-kde-26.1.10-261020-linux618.iso",
                     newest_urls=(SF, SF + "26.1.10/")),
     "endeavour": Case(pages={EOS: _autoindex(*EOS_NAMES)}, flavor="standard", newest="2026.08.15",
                       filename="EndeavourOS_Titan-Nova-2026.08.15.iso", newest_urls=(EOS,)),
@@ -377,6 +380,17 @@ def test_manjaro_prerelease_alone_above_is_not_a_release(monkeypatch):
 
 def test_manjaro_carries_the_published_checksum(monkeypatch):
     assert _fetch(monkeypatch, ManjaroRecipe, MANJARO_PAGES, "plasma").sha256 == "e" * 64
+
+
+def test_manjaro_takes_the_lts_kernel_build_of_two(monkeypatch):
+    info = _fetch(monkeypatch, ManjaroRecipe, MANJARO_PAGES, "plasma")
+    assert info.filename == "manjaro-kde-26.1.10-261020-linux618.iso"
+
+
+def test_manjaro_takes_the_only_kernel_build(monkeypatch):
+    pages = {**MANJARO_PAGES, SF + "26.1.10/": _manjaro_folder("26.1.10", "261020", kernels=("linux73",)),
+             MANJARO_SUM.replace("linux618", "linux73"): ""}
+    assert _fetch(monkeypatch, ManjaroRecipe, pages, "plasma").filename == "manjaro-kde-26.1.10-261020-linux73.iso"
 
 
 def test_manjaro_refuses_another_editions_image_filed_in_its_folder(monkeypatch):

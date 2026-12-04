@@ -45,17 +45,21 @@ class ManjaroRecipe(DistroRecipe):
         # The folder is the edition's, not everything in it is: kde/26.1.2/
         # also holds GNOME's minimal image. Only this edition's full image,
         # named for this release, will do.
-        full_image = re.compile(rf"manjaro-{sf_key}-{re.escape(latest_ver)}-\d+-linux\d+\.iso")
-        for href in hrefs(r_sub.text):
-            # Links look like .../26.1.2/manjaro-kde-26.1.2-260910-linux71.iso/download
-            fname = href.removesuffix("/download").rsplit("/", 1)[-1]
-            if full_image.fullmatch(fname):
-                dl_link = f"https://downloads.sourceforge.net/project/manjarolinux/{sf_key}/{latest_ver}/{fname}"
-                return DownloadInfo(version=latest_ver, url=dl_link, filename=fname,
-                                    sha256=published_sha256(session, dl_link + ".sha256", fname, self.name,
-                                                            headers=sf_headers))
-
-        raise ScrapeError(self.name, f"no {sf_key} {latest_ver} image in its folder on the Manjaro mirror")
+        full_image = re.compile(rf"manjaro-{sf_key}-{re.escape(latest_ver)}-(\d+)-linux(\d)(\d+)\.iso")
+        # Links look like .../26.1.2/manjaro-kde-26.1.2-260910-linux71.iso/download
+        images = [m for href in hrefs(r_sub.text)
+                  if (m := full_image.fullmatch(href.removesuffix("/download").rsplit("/", 1)[-1]))]
+        if not images:
+            raise ScrapeError(self.name, f"no {sf_key} {latest_ver} image in its folder on the Manjaro mirror")
+        # 27.0 comes in two kernel builds, linux618 and linux73: take the
+        # older kernel, the LTS one (6.18 below 7.3, though 618 > 73), and of
+        # two builds on the same kernel the later one.
+        best = min(images, key=lambda m: (int(m[2]), int(m[3]), -int(m[1])))
+        fname = best[0]
+        dl_link = f"https://downloads.sourceforge.net/project/manjarolinux/{sf_key}/{latest_ver}/{fname}"
+        return DownloadInfo(version=latest_ver, url=dl_link, filename=fname,
+                            sha256=published_sha256(session, dl_link + ".sha256", fname, self.name,
+                                                    headers=sf_headers))
 
 
 # How EndeavourOS has dated its images: "Titan-Nova-2026.08.15" now,
