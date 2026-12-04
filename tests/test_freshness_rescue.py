@@ -94,7 +94,8 @@ SHREDOS_JSON = _release("v2025.11_31_x86-64_0.42", *[
         ("i686", "_lite.img"), ("i686", "_lite.img.sha1"), ("i686", "_lite.iso"),
         ("i686", "_lite_plus-partition.iso"),
         ("x86-64", ".img"), ("x86-64", ".img.sha1"), ("x86-64", ".iso"), ("x86-64", ".iso.sha1"),
-        ("x86-64", "_lite.img"), ("x86-64", "_lite.iso"), ("x86-64", "_plus-partition.iso"),
+        ("x86-64", "_lite.img"), ("x86-64", "_lite.img.sha1"), ("x86-64", "_lite.iso"),
+        ("x86-64", "_plus-partition.iso"),
         # Not published yet; would sort ahead of the plain .img ("-" < ".").
         ("x86-64", "-nomodeset.img"))])
 # 0.37 as it was published: no "v" before the number, and a Buildroot point
@@ -194,6 +195,10 @@ CASES = {
              filename="shredos-2025.11_31_x86-64_v0.42_20260716.img", newest_urls=(SHREDOS,)),
         Case(pages={SHREDOS: SHREDOS_037_JSON}, flavor="standard", newest="2024.02.2_26.0_x86-64_0.37",
              filename="shredos-2024.02.2_26.0_x86-64_0.37_20240610.img", newest_urls=(SHREDOS,)),
+        Case(pages={SHREDOS: SHREDOS_JSON}, flavor="lite", newest="2025.11_31_x86-64_0.42",
+             filename="shredos-2025.11_31_x86-64_v0.42_20260716_lite.img", newest_urls=(SHREDOS,)),
+        Case(pages={SHREDOS: SHREDOS_037_JSON}, flavor="lite", newest="2024.02.2_26.0_x86-64_0.37",
+             filename="shredos-2024.02.2_26.0_x86-64_0.37_20240610_lite.img", newest_urls=(SHREDOS,)),
     ],
     "netboot": [
         Case(pages={NETBOOT: NETBOOT_JSON, NETBOOT_SUMS: NETBOOT_SUMS_TXT}, flavor=f, newest="3.0.3",

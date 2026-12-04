@@ -126,22 +126,27 @@ class ShredOSRecipe(DistroRecipe):
     description = "Fast, autonomous disk wiping utility supporting DoD 5220.22-M, Gutmann, and Blancco."
 
     FLAVORS = [
-        FlavorInfo("standard", "Standard x86-64")
+        FlavorInfo("standard", "Standard x86-64"),
+        FlavorInfo("lite", "Lite"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         tag, assets = self.github_latest("PartialVolume/shredos.x86_64")
         # A release carries i686 and x86-64 builds, each as .img and .iso, in
         # full, _lite and _plus-partition editions. The whole name pins the
-        # full x86-64 .img, which a substring test only found because GitHub
-        # happens to list it first. 0.37 and 0.38 had no "v" before their
-        # number, and 0.37 a Buildroot point release (2024.02.2_26.0).
+        # x86-64 .img of the flavor's edition, which a substring test only
+        # found because GitHub happens to list it first. 0.37 and 0.38 had no
+        # "v" before their number, and 0.37 a Buildroot point release
+        # (2024.02.2_26.0).
+        edition = "_lite" if flavor_id == "lite" else ""
+        pattern = (r'shredos-\d{4}\.\d+(?:\.\d+)?_\d+(?:\.\d+)?_x86-64_v?\d+(?:\.\d+)*_\d{8}'
+                   + edition + r'\.img')
         for asset in assets:
             aname = asset.get("name", "")
-            if re.fullmatch(r'shredos-\d{4}\.\d+(?:\.\d+)?_\d+(?:\.\d+)?_x86-64_v?\d+(?:\.\d+)*_\d{8}\.img', aname):
+            if re.fullmatch(pattern, aname):
                 return DownloadInfo(version=tag, url=asset.get("browser_download_url"), filename=aname,
                                     sha256=_github_sha256(asset))
-        raise ScrapeError(self.name, "the ShredOS release feed listed no x86-64 image")
+        raise ScrapeError(self.name, f"the ShredOS release feed listed no x86-64{edition} image")
 
 
 class NetbootRecipe(DistroRecipe):

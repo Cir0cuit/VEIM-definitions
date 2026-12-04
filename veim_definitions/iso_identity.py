@@ -274,8 +274,9 @@ _RULES: List[_Rule] = [
     # The version is the release tag, v2025.11_31_x86-64_0.42, which the
     # name spells with the "v" moved (or dropped, as 0.37's was) and the
     # build date added. The Buildroot base can be a point release, 2024.02.2.
-    _Rule("shredos", r"shredos-(?P<b>\d{4}\.\d+(?:\.\d+)?_\d+(?:\.\d+)?)_x86-64_v?(?P<n>\d+(?:\.\d+)*)_\d{8}\.img",
-          "standard",
+    _Rule("shredos", r"shredos-(?P<b>\d{4}\.\d+(?:\.\d+)?_\d+(?:\.\d+)?)_x86-64_v?(?P<n>\d+(?:\.\d+)*)_\d{8}"
+                     r"(?P<f>_lite)?\.img",
+          {"": "standard", "_lite": "lite"},
           version="{b}_x86-64_{n}"),
 
     _Rule("supergrub2", r"supergrub2-classic-(?P<v>\d+\.\d+s\d+)-(?P<f>multiarch|x86_64_efi|i386_pc|i386_efi)"

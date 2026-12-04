@@ -228,6 +228,9 @@ OFFICIAL = [
     ("shredos-2025.11_31_x86-64_v0.42_20260716.img", "shredos", "standard", "2025.11_31_x86-64_0.42"),
     ("shredos-2024.11_27_x86-64_0.38_20250123.img", "shredos", "standard", "2024.11_27_x86-64_0.38"),
     ("shredos-2024.02.2_26.0_x86-64_0.37_20240610.img", "shredos", "standard", "2024.02.2_26.0_x86-64_0.37"),
+    ("shredos-2025.11_32_x86-64_v0.43.1_20261010_lite.img", "shredos", "lite", "2025.11_32_x86-64_0.43.1"),
+    ("shredos-2025.11_31_x86-64_v0.42_20260716_lite.img", "shredos", "lite", "2025.11_31_x86-64_0.42"),
+    ("shredos-2024.02.2_26.0_x86-64_0.37_20240610_lite.img", "shredos", "lite", "2024.02.2_26.0_x86-64_0.37"),
     ("BookwormPup64_10.0.12.iso", "puppy", "bookworm", "10.0.12"),
     ("Trixiepup64_Wayland-11.4.iso", "puppy", "trixie", "11.4"),
     ("TrixiePup64-Wayland-2606-261003.iso", "puppy", "trixie", "2606-261003"),
@@ -275,13 +278,13 @@ LEFT_ALONE = [
     "netboot.xyz-sb-3.0.3.efi",                     # no such edition: the ISO is the Secure Boot one
     "netboot.xyz-arm64-3.0.3.iso",                  # published, but not in the catalog
     "netboot.xyz-legacy-3.0.3.efi",                 # published, but not in the catalog
-    "shredos-2025.11_31_x86-64_v0.42_20260716_lite.img",  # an edition the catalog does not offer
-    "shredos-2025.11_31_i686_v0.42_20260716_lite.img",
     "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only
     "debian-13.8.0-amd64-DVD-2.iso",                # a package disc, not bootable on its own
     "debian-mac-13.8.0-amd64-netinst.iso",          # an edition the catalog does not offer
     "HackerOS-V5.0-Hydra.iso",
     "HackerOS-V5.1-Blue.iso",
+    "shredos-2025.11_31_i686_v0.42_20260716_lite.img",    # 32-bit
+    "shredos-2025.11_31_x86-64_v0.42_20260716_lite.iso",  # the catalog offers the .img
     # Official, but the name is the same for every release.
     "netboot.xyz.iso",
     "netboot.xyz.efi",
