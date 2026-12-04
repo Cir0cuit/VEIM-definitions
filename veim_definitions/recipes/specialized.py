@@ -69,6 +69,14 @@ class ArtixOtherInitRecipe(ArtixRecipe):
 
     FLAVORS = [
         FlavorInfo("base-runit", "Base Edition (Runit)"),
+        FlavorInfo("base-dinit", "Base Edition (dinit)"),
+        FlavorInfo("plasma-dinit", "KDE Plasma (dinit)"),
+        FlavorInfo("xfce-dinit", "Xfce Edition (dinit)"),
+        FlavorInfo("cinnamon-dinit", "Cinnamon Edition (dinit)"),
+        FlavorInfo("mate-dinit", "MATE Edition (dinit)"),
+        FlavorInfo("lxqt-dinit", "LXQt Edition (dinit)"),
+        FlavorInfo("lxde-dinit", "LXDE Edition (dinit)"),
+        FlavorInfo("base-s6", "Base Edition (s6)"),
     ]
 
 

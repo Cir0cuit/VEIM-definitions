@@ -39,7 +39,8 @@ _M3 = "https://mirror3.artixlinux.org"
 ARTIX_EDITIONS = {
     "artix": ("plasma-openrc", "xfce-openrc", "base-openrc", "cinnamon-openrc", "mate-openrc",
               "lxqt-openrc", "lxde-openrc", "community-gtk-openrc", "community-qt-openrc"),
-    "artix_other_init": ("base-runit",),
+    "artix_other_init": ("base-runit", "base-dinit", "plasma-dinit", "xfce-dinit", "cinnamon-dinit",
+                         "mate-dinit", "lxqt-dinit", "lxde-dinit", "base-s6"),
 }
 # The newest release differs by init system, so the image of an edition on
 # another init system is never taken for this one.
@@ -68,6 +69,7 @@ ARTIX_LINKS = tuple(url for editions in ARTIX_EDITIONS.values() for edition in e
     # Builds whose names hold an edition's name, newer than it.
     f"{_A}/iso/artix-base-lowmem-openrc-20260901-x86_64.iso",
     f"{_A}/iso/artix-gaming-base-runit-20260901-x86_64.iso",
+    f"{_A}/iso/artix-gaming-plasma-dinit-20260901-x86_64.iso",
 )
 
 
