@@ -9,13 +9,12 @@ from veim_definitions.common import log
 class ArtixRecipe(DistroRecipe):
     key = "artix"
     name = "Artix Linux"
-    description = "Rolling-release Arch derivative with OpenRC and Runit init systems in place of systemd."
+    description = "Rolling-release Arch derivative with OpenRC in place of systemd."
 
     FLAVORS = [
         FlavorInfo("plasma-openrc", "KDE Plasma (OpenRC)"),
         FlavorInfo("xfce-openrc", "Xfce Edition (OpenRC)"),
         FlavorInfo("base-openrc", "Base Edition (OpenRC)"),
-        FlavorInfo("base-runit", "Base Edition (Runit)"),
         FlavorInfo("cinnamon-openrc", "Cinnamon Edition (OpenRC)"),
         FlavorInfo("mate-openrc", "MATE Edition (OpenRC)")
     ]
@@ -56,6 +55,17 @@ class ArtixRecipe(DistroRecipe):
         url = f"https://download.artixlinux.org/iso/{fname}"
         sha256 = published_sha256(session, "https://download.artixlinux.org/iso/sha256sums", fname, self.name)
         return DownloadInfo(version=ver, url=url, filename=fname, sha256=sha256)
+
+
+class ArtixOtherInitRecipe(ArtixRecipe):
+    """The same release directory, the images built on Artix's other init systems."""
+    key = "artix_other_init"
+    name = "Artix Linux (dinit, runit, s6)"
+    description = "Rolling-release Arch derivative with dinit, runit or s6 in place of systemd."
+
+    FLAVORS = [
+        FlavorInfo("base-runit", "Base Edition (Runit)"),
+    ]
 
 
 class SparkyRecipe(DistroRecipe):

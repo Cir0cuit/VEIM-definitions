@@ -25,7 +25,7 @@ from veim_definitions.recipes.community_desktop import (
 from veim_definitions.recipes.enterprise import RockyLinuxRecipe
 from veim_definitions.recipes.gaming import BazziteRecipe
 from veim_definitions.recipes.modern_desktop import PopOSRecipe
-from veim_definitions.recipes.specialized import AlmaLinuxRecipe, ArtixRecipe
+from veim_definitions.recipes.specialized import AlmaLinuxRecipe, ArtixOtherInitRecipe, ArtixRecipe
 
 
 def _listing(*names):
@@ -280,7 +280,7 @@ def test_bazzite_refuses_rather_than_report_a_label(monkeypatch):
 # --------------------------------------------------------- Artix and TUXEDO
 
 def test_artix_takes_the_newest_stable_image_not_the_first_or_a_weekly(monkeypatch):
-    recipe, _ = _with(monkeypatch, ArtixRecipe(), {
+    recipe, _ = _with(monkeypatch, ArtixOtherInitRecipe(), {
         "https://download.artixlinux.org/iso/": _listing(
             "https://download.artixlinux.org/iso/artix-base-runit-20260407-x86_64.iso",
             "https://download.artixlinux.org/iso/artix-base-runit-20260813-x86_64.iso",

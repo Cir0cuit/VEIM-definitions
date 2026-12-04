@@ -125,3 +125,12 @@ def test_categories_are_listed_in_the_declared_order():
     listed = registry.get_categories()
     assert listed[0] == "All"
     assert listed[1:] == [c for c in CATEGORY_ORDER if c in listed]
+
+
+def test_a_moved_flavor_is_offered_where_it_moved_to():
+    """An inventory row recorded under the old key follows the flavor to an
+    entry that offers it, and the old entry no longer offers it as well."""
+    from veim_definitions.registry import MOVED_FLAVORS
+    for (old_key, flavor), new_key in MOVED_FLAVORS.items():
+        assert flavor in {f.id for f in registry.get_recipe(new_key).get_flavors()}, (old_key, flavor)
+        assert flavor not in {f.id for f in registry.get_recipe(old_key).get_flavors()}, (old_key, flavor)

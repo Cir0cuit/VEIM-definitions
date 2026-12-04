@@ -15,7 +15,8 @@ from veim_definitions.recipes.lightweight import PuppyRecipe, TinyCoreRecipe, Al
 from veim_definitions.recipes.gaming import BazziteRecipe, GarudaRecipe, CachyOSRecipe, NobaraRecipe, PikaOSRecipe
 from veim_definitions.recipes.community_desktop import (
     OpenSUSERecipe, OpenSUSELeapRecipe, NixOSRecipe, ElementaryRecipe, TuxedoRecipe, MageiaRecipe)
-from veim_definitions.recipes.specialized import ArtixRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe
+from veim_definitions.recipes.specialized import (
+    ArtixRecipe, ArtixOtherInitRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe)
 from veim_definitions.recipes.debian_family import (
     MXLinuxRecipe, AntiXRecipe, DevuanRecipe, Q4OSRecipe, GrmlRecipe)
 from veim_definitions.recipes.independent import VoidRecipe, GentooRecipe, SlackwareRecipe
@@ -44,6 +45,7 @@ MOVED_FLAVORS = {
     ("fedora", "budgie"): "fedora_spins",
     ("opensuse", "leap-dvd"): "opensuse_leap",
     ("opensuse", "leap-net"): "opensuse_leap",
+    ("artix", "base-runit"): "artix_other_init",
 }
 
 # Every entry in the catalog, and the filter chip it appears under.
@@ -73,6 +75,7 @@ CATALOG = {
     ManjaroRecipe: "Rolling Release",
     EndeavourRecipe: "Rolling Release",
     ArtixRecipe: "Rolling Release",
+    ArtixOtherInitRecipe: "Rolling Release",
     OmarchyRecipe: "Rolling Release",
 
     GentooRecipe: "Enthusiast",

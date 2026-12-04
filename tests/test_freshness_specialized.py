@@ -1,10 +1,12 @@
-"""Freshness Cases for veim_definitions/recipes/specialized.py: Artix, Sparky, Tails, FydeOS,
-HackerOS and AlmaLinux. See tests/freshness.py for what a Case must hold.
+"""Freshness Cases for veim_definitions/recipes/specialized.py: both Artix entries,
+Sparky, Tails, FydeOS, HackerOS and AlmaLinux. See tests/freshness.py for what a
+Case must hold.
 
 Until 2026-10 four of these took the first link on the page (Sparky, Tails,
 FydeOS) or let a testing build through (Artix), and were right only because
 each page then listed a single release.
 """
+import hashlib
 import json
 
 import pytest
@@ -12,7 +14,7 @@ import pytest
 from veim_definitions.iso_identity import identify
 from veim_definitions.common import ScrapeError
 from veim_definitions.recipes.specialized import (
-    AlmaLinuxRecipe, ArtixRecipe, FydeOSRecipe, HackerOSRecipe, SparkyRecipe, TailsRecipe)
+    AlmaLinuxRecipe, ArtixOtherInitRecipe, ArtixRecipe, FydeOSRecipe, HackerOSRecipe, SparkyRecipe, TailsRecipe)
 from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, use
 
 
@@ -31,25 +33,61 @@ def _rss(*paths):
 
 ARTIX = "https://download.artixlinux.org/iso/"
 _A = "https://download.artixlinux.org"
+_M3 = "https://mirror3.artixlinux.org"
 
-ARTIX_LINKS = (
-    f"{_A}/iso/artix-plasma-openrc-20260407-x86_64.iso",
-    "https://mirror3.artixlinux.org/iso/artix-plasma-openrc-20251230-x86_64.iso",
-    # The page links most release images on mirror3; the recipe downloads them
-    # and reads their checksums from download.artixlinux.org.
-    "https://mirror3.artixlinux.org/iso/artix-plasma-openrc-20260813-x86_64.iso",
-    # Test builds, newer than the release and in other directories.
-    f"{_A}/weekly-iso/artix-plasma-openrc-20261001-x86_64.iso",
-    "https://iso.artixlinux.org/testing-iso/artix-plasma-openrc-20261002-x86_64.iso",
-    # Another init system's image of the same desktop.
-    f"{_A}/iso/artix-plasma-dinit-20260901-x86_64.iso",
-    f"{_A}/iso/artix-base-runit-20260101-x86_64.iso",
+# Every edition of both entries, in the recipes' FLAVORS order.
+ARTIX_EDITIONS = {
+    "artix": ("plasma-openrc", "xfce-openrc", "base-openrc", "cinnamon-openrc", "mate-openrc"),
+    "artix_other_init": ("base-runit",),
+}
+# The newest release differs by init system, so the image of an edition on
+# another init system is never taken for this one.
+ARTIX_NEWEST = {"openrc": "20260813", "dinit": "20260814", "runit": "20260815", "s6": "20260816"}
+
+
+def _artix_newest(edition):
+    return ARTIX_NEWEST[edition.rsplit("-", 1)[1]]
+
+
+def _artix_images(edition):
+    return (
+        f"{_A}/iso/artix-{edition}-20260407-x86_64.iso",
+        f"{_M3}/iso/artix-{edition}-20251230-x86_64.iso",
+        # The page links most release images on mirror3; the recipe downloads
+        # them and reads their checksums from download.artixlinux.org.
+        f"{_M3}/iso/artix-{edition}-{_artix_newest(edition)}-x86_64.iso",
+        # Test builds, newer than the release and in other directories.
+        f"{_A}/weekly-iso/artix-{edition}-20261001-x86_64.iso",
+        f"https://iso.artixlinux.org/testing-iso/artix-{edition}-20261002-x86_64.iso",
+    )
+
+
+ARTIX_LINKS = tuple(url for editions in ARTIX_EDITIONS.values() for edition in editions
+                    for url in _artix_images(edition)) + (
+    # Builds whose names hold an edition's name, newer than it.
+    f"{_A}/iso/artix-base-lowmem-openrc-20260901-x86_64.iso",
+    f"{_A}/iso/artix-gaming-base-runit-20260901-x86_64.iso",
 )
-ARTIX_SUM = "ae" * 32
+
+
+def _artix_sum(filename):
+    return hashlib.sha256(filename.encode()).hexdigest()
+
+
 # One list for the directory; the .sig beside each image is listed too.
-ARTIX_SUMS = (f"{'0f' * 32}  artix-plasma-openrc-20260407-x86_64.iso\n"
-              f"{ARTIX_SUM}  artix-plasma-openrc-20260813-x86_64.iso\n"
-              f"{'1e' * 32}  artix-plasma-openrc-20260813-x86_64.iso.sig\n")
+ARTIX_SUMS = "".join(f"{_artix_sum(name)}  {name}\n"
+                     for url in ARTIX_LINKS if "/iso/" in url
+                     for name in (url.split("/")[-1], url.split("/")[-1] + ".sig"))
+
+
+def _artix_case(edition):
+    filename = f"artix-{edition}-{_artix_newest(edition)}-x86_64.iso"
+    return Case(pages={ARTIX: _links(*ARTIX_LINKS), ARTIX + "sha256sums": ARTIX_SUMS}, flavor=edition,
+                newest=_artix_newest(edition), filename=filename, newest_urls=(ARTIX,),
+                extra={"sha256": _artix_sum(filename),
+                       "newer": ({ARTIX: _links(*ARTIX_LINKS, f"{_A}/iso/artix-{edition}-20261105-x86_64.iso")},
+                                 "20261105")})
+
 
 # ------------------------------------------------------------------ Sparky
 
@@ -185,12 +223,8 @@ ALMA_9_PAGE = _links("AlmaLinux-9.6-x86_64-minimal.iso", "AlmaLinux-9-latest-x86
 
 
 CASES = {
-    "artix": [
-        Case(pages={ARTIX: _links(*ARTIX_LINKS), ARTIX + "sha256sums": ARTIX_SUMS}, flavor="plasma-openrc",
-             newest="20260813", filename="artix-plasma-openrc-20260813-x86_64.iso", newest_urls=(ARTIX,),
-             extra={"sha256": ARTIX_SUM,
-                    "newer": ({ARTIX: _links(*ARTIX_LINKS, f"{_A}/iso/artix-plasma-openrc-20261105-x86_64.iso")}, "20261105")}),
-    ],
+    "artix": [_artix_case(edition) for edition in ARTIX_EDITIONS["artix"]],
+    "artix_other_init": [_artix_case(edition) for edition in ARTIX_EDITIONS["artix_other_init"]],
     "sparky": [
         Case(pages={SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS)}, flavor="xfce", newest="8.10",
              filename="sparkylinux-8.10-x86_64-xfce.iso", newest_urls=(SPARKY_STABLE,),
@@ -237,7 +271,7 @@ CASES = {
 EXEMPT = {}
 
 RECIPES = {cls.key: cls for cls in (
-    ArtixRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe)}
+    ArtixRecipe, ArtixOtherInitRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe)}
 
 
 def _cases():
@@ -284,6 +318,11 @@ def test_iso_identity_reads_the_filename_back(key, case):
     assert (found.key, found.flavor_id, found.version) == (key, case.flavor, case.newest)
 
 
+@pytest.mark.parametrize("key", ARTIX_EDITIONS)
+def test_every_artix_edition_has_a_case(key):
+    assert ARTIX_EDITIONS[key] == tuple(f.id for f in RECIPES[key].FLAVORS)
+
+
 # ------------------------------------------------------------- refusals
 
 def test_fydeos_refuses_a_page_that_links_only_an_unversioned_image(monkeypatch):
@@ -321,7 +360,8 @@ def test_hackeros_no_longer_offers_the_frozen_nvidia_edition(monkeypatch):
 
 
 @pytest.mark.parametrize("key,url,flavor", [
-    ("tails", TAILS, "standard"), ("fydeos", FYDEOS, "iris"), ("artix", ARTIX, "plasma-openrc")])
+    ("tails", TAILS, "standard"), ("fydeos", FYDEOS, "iris"), ("artix", ARTIX, "plasma-openrc"),
+    ("artix_other_init", ARTIX, "base-runit")])
 def test_a_refused_page_is_named_not_called_empty(monkeypatch, key, url, flavor):
     recipe, _ = use(monkeypatch, RECIPES[key](), {url: Resp("Just a moment...", 403)})
     with pytest.raises(ScrapeError) as err:
