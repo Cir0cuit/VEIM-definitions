@@ -147,6 +147,7 @@ EOL_PRODUCTS = {
     "popos": "pop-os",
     "mageia": "mageia",
     # Only Leap has cycles; Tumbleweed is not on the site.
+    "opensuse": None,
     "opensuse_leap": "opensuse",
     ("proxmox", "installer"): "proxmox-ve",
     ("proxmox", "backup-server"): "proxmox-backup-server",
