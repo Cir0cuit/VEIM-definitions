@@ -213,6 +213,29 @@ MAGEIA_PAGES = {
     MAGEIA + "9/": _mageia_release("9"),
 }
 
+# The network installer sits in the package tree, which has a series list of its own.
+MAGEIA_DISTRIB = "https://distrib-coffee.ipsl.jussieu.fr/pub/linux/Mageia/distrib/"
+
+
+def _mageia_images(v):
+    return MAGEIA_DISTRIB + f"{v}/x86_64/install/images/"
+
+
+def _mageia_netinstall(v):
+    names = [f"Mageia-{v}-{kind}-x86_64.{ext}" for kind, ext in (
+        ("all-nonfree", "img"), ("all", "img"), ("hd_grub-nonfree", "img"), ("hd_grub", "img"),
+        ("netinstall-nonfree", "iso"), ("netinstall", "iso"))]
+    return _links(f"/pub/linux/Mageia/distrib/{v}/x86_64/install/",
+                  *[n + sum_ for n in names for sum_ in ("", ".md5", ".sha3", ".sha512")], "VERSION", "hd_grub.img")
+
+
+MAGEIA_NET_PAGES = {
+    MAGEIA_DISTRIB: _links("/pub/linux/Mageia/", "9/", "10/", "10.1/", "8/", "cauldron/", "11-beta1/"),
+    _mageia_images("10.1"): _mageia_netinstall("10.1"),
+    _mageia_images("10"): _mageia_netinstall("10"),
+    _mageia_images("9"): _mageia_netinstall("9"),
+}
+
 # --------------------------------------------------------------- Pop!_OS
 
 POP = "https://system76.com/pop/download/"
@@ -343,6 +366,9 @@ CASES = {
              newest_urls=(MAGEIA, MAGEIA + "10.1/")),
         Case(pages=MAGEIA_PAGES, flavor="live-plasma", newest="10.1",
              filename="Mageia-10.1-Live-Plasma-x86_64.iso", newest_urls=(MAGEIA, MAGEIA + "10.1/")),
+        Case(pages=MAGEIA_NET_PAGES, flavor="netinstall", newest="10.1",
+             filename="Mageia-10.1-netinstall-x86_64.iso",
+             newest_urls=(MAGEIA_DISTRIB, _mageia_images("10.1"))),
     ],
     "popos": [
         Case(pages=POP_PAGES, flavor="intel", newest="24.04 (Build 28)",
@@ -437,6 +463,9 @@ NEWER = {
     "tuxedo": (CASES["tuxedo"], {TUX: TUX_PAGE + _links("TUXEDO-OS-202610051200.iso")}, "202610051200"),
     "mageia": (CASES["mageia"][0], {MAGEIA: MAGEIA_PAGES[MAGEIA] + _links("11/"),
                                     MAGEIA + "11/": _mageia_release("11")}, "11"),
+    "mageia-netinstall": (CASES["mageia"][2], {
+        MAGEIA_DISTRIB: MAGEIA_NET_PAGES[MAGEIA_DISTRIB] + _links("11/"),
+        _mageia_images("11"): _mageia_netinstall("11")}, "11"),
     "popos": (CASES["popos"][0], {POP: POP_PAGES[POP] + "\nfetchRelease('26.04', 'generic', 'amd64')"},
               "26.04 (Build 3)"),
     "kde_neon": (CASES["kde_neon"][0], {NEON: NEON_PAGE + _links(
@@ -474,6 +503,14 @@ def test_mageia_refuses_a_release_directory_that_has_no_images_yet(monkeypatch):
     recipe, _ = use(monkeypatch, MageiaRecipe(), pages)
     with pytest.raises(ScrapeError, match="no Mageia-11-x86_64 image"):
         recipe.fetch_download_info("classic-dvd")
+
+
+def test_mageia_netinstall_refuses_a_release_that_has_only_the_nonfree_image(monkeypatch):
+    pages = {**MAGEIA_NET_PAGES, MAGEIA_DISTRIB: MAGEIA_NET_PAGES[MAGEIA_DISTRIB] + _links("11/"),
+             _mageia_images("11"): _links("Mageia-11-netinstall-nonfree-x86_64.iso")}
+    recipe, _ = use(monkeypatch, MageiaRecipe(), pages)
+    with pytest.raises(ScrapeError, match="no Mageia-11-netinstall-x86_64.iso"):
+        recipe.fetch_download_info("netinstall")
 
 
 def test_kde_neon_never_reports_a_label(monkeypatch):

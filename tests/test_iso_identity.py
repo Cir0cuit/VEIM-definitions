@@ -131,6 +131,7 @@ OFFICIAL = [
     ("TUXEDO-OS-202609161651.iso", "tuxedo", "standard", "202609161651"),
     ("Mageia-10-x86_64.iso", "mageia", "classic-dvd", "10"),
     ("Mageia-10-Live-Plasma-x86_64.iso", "mageia", "live-plasma", "10"),
+    ("Mageia-10-netinstall-x86_64.iso", "mageia", "netinstall", "10"),
     ("MX-25.3_Xfce_x64.iso", "mxlinux", "xfce", "25.3"),
     ("MX-25.3_Xfce_ahs_x64.iso", "mxlinux", "xfce-ahs", "25.3"),
     ("devuan_excalibur_6.1.1_amd64_netinstall.iso", "devuan", "netinstall", "6.1.1"),

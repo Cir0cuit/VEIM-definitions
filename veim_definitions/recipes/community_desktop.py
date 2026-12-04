@@ -308,18 +308,18 @@ class MageiaRecipe(DistroRecipe):
         FlavorInfo("classic-dvd", "Classic Installer (DVD)"),
         FlavorInfo("live-plasma", "Live Edition (KDE Plasma)"),
         FlavorInfo("live-gnome", "Live Edition (GNOME)"),
-        FlavorInfo("live-xfce", "Live Edition (Xfce)")
+        FlavorInfo("live-xfce", "Live Edition (Xfce)"),
+        FlavorInfo("netinstall", "Network installer")
     ]
 
     MIRROR = "https://distrib-coffee.ipsl.jussieu.fr/pub/linux/Mageia/iso/"
+    # The network installer is not in iso/: it sits in the package tree.
+    DISTRIB = "https://distrib-coffee.ipsl.jussieu.fr/pub/linux/Mageia/distrib/"
 
-    def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        target = flavor_id.lower()
-        session = self.get_session()
-
+    def _newest_series(self, session, root: str) -> str:
         # The mirror lists one directory per release series. Never pin one.
         try:
-            r = session.get(self.MIRROR, timeout=15)
+            r = session.get(root, timeout=15)
             r.raise_for_status()
         except Exception as e:
             log.warning(f"[Mageia] Scrape error: {e}")
@@ -330,7 +330,28 @@ class MageiaRecipe(DistroRecipe):
         majors = re.findall(r'href="(\d+(?:\.\d+)?)/"', r.text)
         if not majors:
             raise ScrapeError(self.name, "Mageia mirror listed no release series")
-        major = max(majors, key=version_key)
+        return max(majors, key=version_key)
+
+    def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        target = flavor_id.lower()
+        session = self.get_session()
+
+        if target == "netinstall":
+            major = self._newest_series(session, self.DISTRIB)
+            folder = f"{self.DISTRIB}{major}/x86_64/install/images/"
+            try:
+                r = session.get(folder, timeout=15)
+                r.raise_for_status()
+            except Exception as e:
+                log.warning(f"[Mageia] Scrape error: {e}")
+                raise ScrapeError(self.name, f"could not read Mageia {major} on the mirror ({e})")
+            # The -nonfree twin differs only by the firmware it carries.
+            fname = f"Mageia-{major}-netinstall-x86_64.iso"
+            if fname not in hrefs(r.text):
+                raise ScrapeError(self.name, f"Mageia {major} is the newest release, but has no {fname}")
+            return DownloadInfo(version=major, url=folder + fname, filename=fname)
+
+        major = self._newest_series(session, self.MIRROR)
 
         suffix = {
             "live-plasma": f"Mageia-{major}-Live-Plasma-x86_64",

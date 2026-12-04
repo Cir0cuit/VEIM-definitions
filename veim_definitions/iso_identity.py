@@ -185,6 +185,7 @@ _RULES: List[_Rule] = [
     _Rule("mageia", rf"Mageia-{V}-x86_64\.iso", "classic-dvd"),
     _Rule("mageia", rf"Mageia-{V}-Live-(?P<f>Plasma|GNOME|Xfce)-x86_64\.iso",
           {"plasma": "live-plasma", "gnome": "live-gnome", "xfce": "live-xfce"}),
+    _Rule("mageia", rf"Mageia-{V}-netinstall-x86_64\.iso", "netinstall"),
 
     _Rule("mxlinux", rf"MX-{V}_(?P<f>Xfce_ahs|Xfce|KDE|fluxbox)_x64\.iso",
           {"xfce": "xfce", "xfce_ahs": "xfce-ahs", "kde": "kde", "fluxbox": "fluxbox"}),
