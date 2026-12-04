@@ -127,7 +127,7 @@ class ShredOSRecipe(DistroRecipe):
 
     FLAVORS = [
         FlavorInfo("standard", "Standard x86-64"),
-        FlavorInfo("lite", "Lite"),
+        FlavorInfo("lite", "Lite x86-64"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
