@@ -139,12 +139,12 @@ _RULES: List[_Rule] = [
           {"intel": "intel", "generic": "intel", "nvidia": "nvidia"}, version="{v} (Build {b})"),
     # "-r3" is a respin of the same release, and newer than it. A bare major
     # gains ".0" so that "18.0 r3" still sorts below "18.1".
-    _Rule("zorin", r"Zorin-OS-(?P<v>\d+(?:\.\d+)+)-(?P<f>Core|Education)-64-bit-r(?P<r>\d+)\.iso",
-          _same("core", "education"), version="{v} r{r}"),
-    _Rule("zorin", r"Zorin-OS-(?P<v>\d+)-(?P<f>Core|Education)-64-bit-r(?P<r>\d+)\.iso",
-          _same("core", "education"), version="{v}.0 r{r}"),
-    _Rule("zorin", rf"Zorin-OS-{V}-(?P<f>Core|Education)-64-bit\.iso",
-          _same("core", "education")),
+    _Rule("zorin", r"Zorin-OS-(?P<v>\d+(?:\.\d+)+)-(?P<f>Core|Education|Lite)-64-bit-r(?P<r>\d+)\.iso",
+          _same("core", "education", "lite"), version="{v} r{r}"),
+    _Rule("zorin", r"Zorin-OS-(?P<v>\d+)-(?P<f>Core|Education|Lite)-64-bit-r(?P<r>\d+)\.iso",
+          _same("core", "education", "lite"), version="{v}.0 r{r}"),
+    _Rule("zorin", rf"Zorin-OS-{V}-(?P<f>Core|Education|Lite)-64-bit\.iso",
+          _same("core", "education", "lite")),
     _Rule("kde_neon", r"neon-user-desk(?:top)?-(?P<v>\d{8}-\d{4})\.iso", "user"),
     _Rule("kde_neon", r"neon-user-mobile-(?P<v>\d{8}-\d{4})\.iso", "mobile"),
     _Rule("opensuse_leap", r"Leap-(?P<v>\d+\.\d+)-(?P<f>offline|online)-installer-x86_64"

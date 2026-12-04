@@ -97,6 +97,8 @@ OFFICIAL = [
     ("Zorin-OS-18.1-Core-64-bit.iso", "zorin", "core", "18.1"),
     ("Zorin-OS-18-Core-64-bit-r3.iso", "zorin", "core", "18.0 r3"),
     ("Zorin-OS-17.3-Education-64-bit-r2.iso", "zorin", "education", "17.3 r2"),
+    ("Zorin-OS-18.1-Lite-64-bit.iso", "zorin", "lite", "18.1"),
+    ("Zorin-OS-17.3-Lite-64-bit-r2.iso", "zorin", "lite", "17.3 r2"),
     ("neon-user-desktop-20260903-0454.iso", "kde_neon", "user", "20260903-0454"),
     ("neon-user-desk-20261025-1825.iso", "kde_neon", "user", "20261025-1825"),
     ("neon-user-mobile-20261025-0728.iso", "kde_neon", "mobile", "20261025-0728"),
@@ -260,6 +262,7 @@ LEFT_ALONE = [
     "kali-linux-2026.2-live-amd64.iso",             # real, but torrent-only: nothing to update from
     "linux-lite-8.0-rc2-64bit.iso",                 # a release candidate
     "Zorin-OS-18-Core-Beta-64-bit-r1.iso",          # a beta
+    "Zorin-OS-17-Lite-Beta-64-bit.iso",             # a beta
     "FreeBSD-15.2-BETA1-amd64-disc1.iso",
     "CentOS-Stream-10-latest-x86_64-dvd1.iso",
     "CentOS-Stream-Image-GNOME-Live.aarch64-10-202608080808.iso",  # not x86_64

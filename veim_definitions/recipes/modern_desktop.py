@@ -111,14 +111,66 @@ class ZorinRecipe(DistroRecipe):
     description = "Familiar, beautiful, and effortless Linux alternative to Windows and macOS."
 
     # Zorin's SourceForge project only carries 12.x-16.x; current releases are
-    # published on zorin.com behind a mirror list. Lite was discontinued after
-    # 17 and Pro is a paid product, so only these two are downloadable.
+    # published on zorin.com behind a mirror list. Pro is a paid product. Lite
+    # is published in the 17 and 18 series and dropped from 19; zorin.com has
+    # no download page for it (/os/download/18/lite/ is a 404), only a help
+    # page linking the mirrors, so it is read from Zorin's mirror tree.
     DOWNLOAD_PAGE = "https://zorin.com/os/download/"
+    MIRROR = "https://mirrors.edge.kernel.org/zorinos-isos/"
 
     FLAVORS = [
         FlavorInfo("core", "Core Edition"),
         FlavorInfo("education", "Education Edition"),
+        FlavorInfo("lite", "Lite"),
     ]
+
+    # A final image. "-r2" is a respin of the same release (17.3, then
+    # 17.3-r1, 17.3-r2); a Beta has the word in its name and no match here.
+    IMAGE = r'Zorin-OS-(\d+(?:\.\d+)*)-{edition}-64-bit(?:-r(\d+))?\.iso'
+
+    @staticmethod
+    def _release(m):
+        """(sort key, reported version) of a matched image name."""
+        version, respin = m.group(1), m.group(2)
+        key = (version_key(version), int(respin or 0))
+        if respin:
+            # "18 r3" would number above "18.1" (18, 3 against 18, 1) and hide
+            # that update as a downgrade; "18.0 r3" sorts where it belongs.
+            version = f"{version if '.' in version else version + '.0'} r{respin}"
+        return key, version
+
+    def _lite(self, session) -> DownloadInfo:
+        """The newest final Lite image, from the newest series that has one.
+
+        A series without Lite is passed over rather than reported as missing:
+        Zorin drops Lite from 19 on, and 18.x stays the current Lite. A series
+        listing that cannot be read raises, since it may hold a newer Lite.
+        """
+        pattern = self.IMAGE.format(edition="Lite")
+        found = {}
+        try:
+            r = session.get(self.MIRROR, timeout=15)
+            r.raise_for_status()
+            majors = sorted({int(h[:-1]) for h in hrefs(r.text) if re.fullmatch(r'\d+/', h)}, reverse=True)
+            for major in majors:
+                folder = f"{self.MIRROR}{major}/"
+                r = session.get(folder, timeout=15)
+                r.raise_for_status()
+                for name in hrefs(r.text):
+                    m = re.fullmatch(pattern, name)
+                    if m:
+                        key, version = self._release(m)
+                        found.setdefault(key, (version, name))
+                if found:
+                    break
+        except Exception as e:
+            log.warning(f"[Zorin] scrape error: {e}")
+            raise ScrapeError(self.name, f"could not read the Zorin mirror ({e})")
+        if not found:
+            raise ScrapeError(self.name, "no Lite image in any series on the mirror")
+        version, fname = found[max(found)]
+        sha256 = published_sha256(session, folder + "SHA256SUMS.txt", fname, self.name)
+        return DownloadInfo(version=version, url=folder + fname, filename=fname, sha256=sha256)
 
     def _current_major(self, session) -> str:
         """Discover the newest major release advertised on the download page."""
@@ -132,7 +184,9 @@ class ZorinRecipe(DistroRecipe):
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         target = flavor_id.lower() if flavor_id else "core"
-        if target not in {"core", "education"}:
+        if target == "lite":
+            return self._lite(session)
+        if target != "education":
             target = "core"
 
         try:
@@ -148,21 +202,14 @@ class ZorinRecipe(DistroRecipe):
 
         # Every final image the page links, newest by number and then respin -
         # not the first link, which is the newest only while the page lists
-        # it first. "-r2" is a respin of the same release (17.3, then
-        # 17.3-r1, 17.3-r2); a Beta has the word in its name and no match here.
+        # it first.
         found = {}
-        for m in re.finditer(rf'https?://[^"\'\s]+?/Zorin-OS-(\d+(?:\.\d+)*)-{target.capitalize()}'
-                             rf'-64-bit(?:-r(\d+))?\.iso', r.text):
-            found.setdefault((version_key(m.group(1)), int(m.group(2) or 0)), m)
+        for m in re.finditer(r'https?://[^"\'\s]+?/' + self.IMAGE.format(edition=target.capitalize()), r.text):
+            key, version = self._release(m)
+            found.setdefault(key, (version, m.group(0)))
         if not found:
             raise ScrapeError(self.name, f"no {target} ISO listed for series {major}")
-        m = found[max(found)]
-        version, respin = m.group(1), m.group(2)
-        if respin:
-            # "18 r3" would number above "18.1" (18, 3 against 18, 1) and hide
-            # that update as a downgrade; "18.0 r3" sorts where it belongs.
-            version = f"{version if '.' in version else version + '.0'} r{respin}"
-        url = m.group(0)
+        version, url = found[max(found)]
         return DownloadInfo(version=version, url=url, filename=url.split("/")[-1])
 
 

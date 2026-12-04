@@ -311,6 +311,32 @@ ZORIN_PAGES = {
     ZORIN + "17/core/": _zorin("Core", "17.3-{e}-64-bit-r2", "17.3-{e}-64-bit"),
 }
 
+# Lite has no page on zorin.com; it is read from the mirror tree, where 19
+# has no Lite (Zorin drops it there) and 18 stays the current Lite.
+ZLITE = ZorinRecipe.MIRROR
+
+
+def _zlite(*names):
+    return _links(*(f"Zorin-OS-{n}.iso" for n in names))
+
+
+ZLITE_PAGES = {
+    # 9 above 19 above 18 as text.
+    ZLITE: _links("../", "17/", "18/", "19/", "9/", "public/"),
+    ZLITE + "19/": _links("SHA256SUMS.txt") + _zlite("19-Core-64-bit", "19-Lite-Beta-64-bit",
+                                                     "19-Education-64-bit", "19-Core-Beta-64-bit"),
+    ZLITE + "19/SHA256SUMS.txt": f"{'3' * 64}  Zorin-OS-19-Core-64-bit.iso\n",
+    # r9 above r10 as text; 18 r3 above 18.1 by its respin number.
+    ZLITE + "18/": _links("SHA256SUMS.txt") + _zlite(
+        "18-Lite-64-bit-r3", "18.1-Lite-64-bit-r9", "18.1-Lite-64-bit-r10", "18.1-Core-64-bit",
+        "18.2-Lite-Beta-64-bit", "18.1-Lite-64-bit", "18-Lite-64-bit"),
+    ZLITE + "18/SHA256SUMS.txt": (f"{'1' * 64}  Zorin-OS-18-Lite-64-bit-r3.iso\n"
+                                  f"{SUM}  Zorin-OS-18.1-Lite-64-bit-r10.iso\n"
+                                  f"{'2' * 64}  Zorin-OS-18.1-Core-64-bit.iso\n"),
+    ZLITE + "17/": _links("SHA256SUMS.txt") + _zlite("17.3-Lite-64-bit-r2", "17.3-Lite-64-bit"),
+    ZLITE + "9/": _zlite("9-Lite-64-bit"),
+}
+
 # --------------------------------------------------------------- Linux Lite
 
 LL = "https://sourceforge.net/projects/linux-lite/rss?limit=100"
@@ -392,6 +418,9 @@ CASES = {
         # "18 r3" is older than 18.1, though 3 is more than 1.
         Case(pages=ZORIN_PAGES, flavor="education", newest="18.1",
              filename="Zorin-OS-18.1-Education-64-bit.iso", newest_urls=(ZORIN, ZORIN + "18/education/")),
+        # 19 holds no Lite and is passed over; failing to read it still raises.
+        Case(pages=ZLITE_PAGES, flavor="lite", newest="18.1 r10", filename="Zorin-OS-18.1-Lite-64-bit-r10.iso",
+             newest_urls=(ZLITE, ZLITE + "19/", ZLITE + "18/"), extra={"sha256": SUM}),
     ],
     "linuxlite": [
         Case(pages={LL: LL_PAGE, **_ll_sum("8.0")}, flavor="standard", newest="8.0",
@@ -476,6 +505,10 @@ NEWER = {
         **_neon_sum("20261025-0728", "mobile")}, "20261025-0728"),
     "zorin": (CASES["zorin"][0], {ZORIN + "18/core/": ZORIN_PAGES[ZORIN + "18/core/"]
                                   + _zorin("Core", "18.2-{e}-64-bit")}, "18.2"),
+    "zorin-lite": (CASES["zorin"][2], {ZLITE + "18/": ZLITE_PAGES[ZLITE + "18/"] + _zlite("18.2-Lite-64-bit")},
+                   "18.2"),
+    "zorin-lite-series": (CASES["zorin"][2], {ZLITE + "19/": ZLITE_PAGES[ZLITE + "19/"] + _zlite("19-Lite-64-bit")},
+                          "19"),
     "linuxlite": (CASES["linuxlite"][0], {LL: _rss("/8.2/linux-lite-8.2-64bit.iso") + LL_PAGE,
                                           **_ll_sum("8.2")}, "8.2"),
 }
@@ -511,6 +544,13 @@ def test_mageia_netinstall_refuses_a_release_that_has_only_the_nonfree_image(mon
     recipe, _ = use(monkeypatch, MageiaRecipe(), pages)
     with pytest.raises(ScrapeError, match="no Mageia-11-netinstall-x86_64.iso"):
         recipe.fetch_download_info("netinstall")
+
+
+def test_zorin_lite_refuses_when_no_series_has_one(monkeypatch):
+    pages = {ZLITE: _links("19/"), ZLITE + "19/": ZLITE_PAGES[ZLITE + "19/"]}
+    recipe, _ = use(monkeypatch, ZorinRecipe(), pages)
+    with pytest.raises(ScrapeError, match="no Lite image"):
+        recipe.fetch_download_info("lite")
 
 
 def test_kde_neon_never_reports_a_label(monkeypatch):
