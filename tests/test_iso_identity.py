@@ -70,6 +70,8 @@ OFFICIAL = [
     ("ubuntu-24.04.5.1-desktop-amd64.iso", "ubuntu_lts", "desktop", "24.04.5.1"),
     ("ubuntu-26.04-live-server-amd64.iso", "ubuntu_lts", "server", "26.04"),
     ("ubuntu-mate-24.04.5-desktop-amd64.iso", "ubuntu", "mate", "24.04.5"),
+    ("xubuntu-26.10-minimal-amd64.iso", "ubuntu", "xubuntu-minimal", "26.10"),
+    ("xubuntu-26.04.1-minimal-amd64.iso", "ubuntu_lts", "xubuntu-minimal", "26.04.1"),
     ("linuxmint-22.3-cinnamon-64bit.iso", "mint", "cinnamon", "22.3"),
     ("debian-13.7.0-amd64-netinst.iso", "debian", "netinst", "13.7.0"),
     ("debian-live-13.7.0-amd64-kde.iso", "debian", "kde", "13.7.0"),
@@ -168,6 +170,7 @@ LEFT_ALONE = [
     "clonezilla-live-3.3.3-37-amd64-custom.iso",    # official name with something added
     "my-archlinux-2026.09.01-x86_64.iso",
     "ubuntu-26.04.1-desktop-amd64 (1).iso",
+    "xubuntu-26.10-minimal-riscv64.iso",            # not x86_64
     "kali-linux-2026.2-live-amd64.iso",             # real, but torrent-only: nothing to update from
     "linux-lite-8.0-rc2-64bit.iso",                 # a release candidate
     "Zorin-OS-18-Core-Beta-64-bit-r1.iso",          # a beta

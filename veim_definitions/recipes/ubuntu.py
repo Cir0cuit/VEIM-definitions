@@ -47,6 +47,7 @@ class UbuntuRecipe(DistroRecipe):
         FlavorInfo("studio", "Ubuntu Studio"),
         FlavorInfo("edubuntu", "Edubuntu"),
         FlavorInfo("kylin", "Ubuntu Kylin"),
+        FlavorInfo("xubuntu-minimal", "Xubuntu Minimal"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
@@ -59,6 +60,7 @@ class UbuntuRecipe(DistroRecipe):
             slug_map = {
                 "kubuntu": "kubuntu",
                 "xubuntu": "xubuntu",
+                "xubuntu-minimal": "xubuntu",
                 "lubuntu": "lubuntu",
                 "mate": "ubuntu-mate",
                 "budgie": "ubuntu-budgie",
@@ -72,7 +74,7 @@ class UbuntuRecipe(DistroRecipe):
             base_url = f"https://cdimage.ubuntu.com/{slug}/releases/"
 
         prefix = "ubuntu" if target in ("desktop", "server") else slug
-        kind = "live-server" if target == "server" else "desktop"
+        kind = {"server": "live-server", "xubuntu-minimal": "minimal"}.get(target, "desktop")
         # The exact name, so a series directory that carries the .0 image beside
         # its point release (26.04.1/ holds both) yields the newer of the two.
         image = re.compile(rf"{re.escape(prefix)}-(\d+(?:\.\d+)*)-{kind}-amd64\.iso")
@@ -150,5 +152,5 @@ class UbuntuLTSRecipe(UbuntuRecipe):
     SERIES = re.compile(r"\d[02468]\.04")
 
     # Ubuntu MATE built no 26.04, so it has no current long-term release.
-    FLAVORS = _flavors("desktop", "server", "kubuntu", "xubuntu", "lubuntu", "budgie", "cinnamon",
-                       "unity", "studio", "edubuntu", "kylin")
+    FLAVORS = _flavors("desktop", "server", "kubuntu", "xubuntu", "xubuntu-minimal", "lubuntu", "budgie",
+                       "cinnamon", "unity", "studio", "edubuntu", "kylin")

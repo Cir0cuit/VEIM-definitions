@@ -72,6 +72,7 @@ def _ubuntu(key: str, v: str, lacks: tuple = ()) -> List[_Rule]:
         _Rule(key, rf"ubuntu-{v}-live-server-amd64\.iso", "server"),
         _Rule(key, rf"(?P<f>kubuntu|xubuntu|lubuntu)-{v}-desktop-amd64\.iso",
               offered(_same("kubuntu", "xubuntu", "lubuntu"))),
+        _Rule(key, rf"xubuntu-{v}-minimal-amd64\.iso", "xubuntu-minimal"),
         _Rule(key, rf"ubuntu-(?P<f>mate|budgie|unity)-{v}-desktop-amd64\.iso",
               offered(_same("mate", "budgie", "unity"))),
         _Rule(key, rf"(?P<f>ubuntucinnamon|ubuntustudio|edubuntu|ubuntukylin)-{v}-desktop-amd64\.iso",

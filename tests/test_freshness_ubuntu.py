@@ -200,6 +200,39 @@ UN_PAGES = {
     UN + "24.04.9/release/": _unity("24.04.9"),
 }
 
+XU = "https://cdimage.ubuntu.com/xubuntu/releases/"
+
+
+def _xubuntu(*versions):
+    return _listing("/xubuntu/releases/", "SHA256SUMS",
+                    *[f"xubuntu-{v}-{kind}-amd64.iso" for v in versions for kind in ("desktop", "minimal")],
+                    *[f"xubuntu-{v}-minimal-riscv64.iso" for v in versions])
+
+
+# Ubuntu takes 26.10, Ubuntu LTS 26.04.10 (beside 26.04.9, the text-order
+# trap); 27.04 has a snapshot and 28.04 a beta.
+XU_PAGES = {
+    META_RELEASE: META,
+    XU: _listing("/xubuntu/", "24.04.5/", "24.04/", "25.10/", "26.04.10/", "26.04/", "26.04.9/", "26.10/",
+                 "27.04/", "28.04/", "9.10/", "noble/", "resolute/"),
+    XU + "28.04/": _listing("/xubuntu/releases/", "release/"),
+    XU + "28.04/release/": _listing("/xubuntu/releases/28.04/", "xubuntu-28.04-beta-minimal-amd64.iso"),
+    XU + "27.04/": _listing("/xubuntu/releases/", "release/"),
+    XU + "27.04/release/": _listing("/xubuntu/releases/27.04/", "snapshot-1/",
+                                    "xubuntu-27.04-snapshot1-minimal-amd64.iso"),
+    XU + "26.10/": _listing("/xubuntu/releases/", "release/"),
+    XU + "26.10/release/": _xubuntu("26.10"),
+    XU + "26.10/release/SHA256SUMS": _sums("xubuntu-26.10-desktop-amd64.iso", "xubuntu-26.10-minimal-amd64.iso"),
+    XU + "26.04.10/": _listing("/xubuntu/releases/", "release/"),
+    XU + "26.04.10/release/": _xubuntu("26.04", "26.04.10"),
+    XU + "26.04.10/release/SHA256SUMS": _sums("xubuntu-26.04-minimal-amd64.iso",
+                                              "xubuntu-26.04.10-minimal-amd64.iso"),
+    XU + "26.04.9/": _listing("/xubuntu/releases/", "release/"),
+    XU + "26.04.9/release/": _xubuntu("26.04", "26.04.9"),
+    XU + "24.04.5/": _listing("/xubuntu/releases/", "release/"),
+    XU + "24.04.5/release/": _xubuntu("24.04.4", "24.04.5"),
+}
+
 # ------------------------------------------------------------------- Mint
 
 MINT = "https://www.linuxmint.com/download_all.php"
@@ -380,6 +413,9 @@ CASES = {
         Case(MA_PAGES, "mate", "24.04.5", "ubuntu-mate-24.04.5-desktop-amd64.iso",
              newest_urls=(META_RELEASE, MA, MA + "24.04.5/", MA + "24.04.5/release/", MA + "26.10/release/"),
              extra={**KEEP_META, "sha256": "1" * 64}),
+        Case(XU_PAGES, "xubuntu-minimal", "26.10", "xubuntu-26.10-minimal-amd64.iso",
+             newest_urls=(META_RELEASE, XU, XU + "26.10/", XU + "26.10/release/", XU + "27.04/release/"),
+             extra={**KEEP_META, "sha256": "2" * 64}),
     ],
     "ubuntu_lts": [
         Case(UBL_PAGES, "desktop", "26.04.10", "ubuntu-26.04.10-desktop-amd64.iso",
@@ -394,6 +430,9 @@ CASES = {
         Case(UN_PAGES, "unity", "26.04", "ubuntu-unity-26.04-desktop-amd64.iso",
              newest_urls=(META_RELEASE, UN, UN + "26.04/", UN + "26.04/release/", UN + "28.04/release/"),
              extra={**KEEP_META, "sha256": "1" * 64}),
+        Case(XU_PAGES, "xubuntu-minimal", "26.04.10", "xubuntu-26.04.10-minimal-amd64.iso",
+             newest_urls=(META_RELEASE, XU, XU + "26.04.10/", XU + "26.04.10/release/", XU + "28.04/release/"),
+             extra={**KEEP_META, "sha256": "2" * 64}),
     ],
     "mint": [
         Case(MINT_PAGES, flavor, "22.3", f"linuxmint-22.3-{flavor}-64bit.iso",
