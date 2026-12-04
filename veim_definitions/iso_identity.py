@@ -199,6 +199,8 @@ _RULES: List[_Rule] = [
     _Rule("arch", r"ipxe-arch-(?P<v>\d{4}\.\d{2}\.\d{2})\.efi", "ipxe-efi"),
     _Rule("manjaro", rf"manjaro-(?P<f>kde|gnome|xfce)-{V}-\d+-linux\d+\.iso",
           {"kde": "plasma", "gnome": "gnome", "xfce": "xfce"}),
+    _Rule("manjaro", rf"manjaro-(?P<f>kde|gnome|xfce)-{V}-minimal-\d+-linux\d+\.iso",
+          {"kde": "plasma-minimal", "gnome": "gnome-minimal", "xfce": "xfce-minimal"}),
     _Rule("endeavour", r"EndeavourOS_[A-Za-z_-]+-(?P<v>\d{4}\.\d{2}\.\d{2})\.iso", "standard"),
     _Rule("endeavour", r"EndeavourOS_[A-Za-z_-]+-(?P<v>\d{4}\.\d{2}\.\d{2})_R(?P<r>\d+)\.iso", "standard",
           version="{v} R{r}"),

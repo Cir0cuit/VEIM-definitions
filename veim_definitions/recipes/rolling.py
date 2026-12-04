@@ -12,13 +12,18 @@ class ManjaroRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("plasma", "KDE Plasma"),
         FlavorInfo("gnome", "GNOME"),
-        FlavorInfo("xfce", "Xfce")
+        FlavorInfo("xfce", "Xfce"),
+        FlavorInfo("plasma-minimal", "KDE Plasma Minimal"),
+        FlavorInfo("gnome-minimal", "GNOME Minimal"),
+        FlavorInfo("xfce-minimal", "Xfce Minimal"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         target = flavor_id.lower()
-        sf_key = "kde" if target == "plasma" else target
+        # The minimal image sits in the full edition's folder.
+        edition, minimal = target.removesuffix("-minimal"), target.endswith("-minimal")
+        sf_key = "kde" if edition == "plasma" else edition
 
         url = f"https://sourceforge.net/projects/manjarolinux/files/{sf_key}/"
         sf_headers = {"User-Agent": "curl/8.4.0", "Accept": "*/*"}
@@ -43,14 +48,16 @@ class ManjaroRecipe(DistroRecipe):
             raise ScrapeError(self.name, f"could not read the Manjaro mirror ({e})")
 
         # The folder is the edition's, not everything in it is: kde/26.1.2/
-        # also holds GNOME's minimal image. Only this edition's full image,
-        # named for this release, will do.
-        full_image = re.compile(rf"manjaro-{sf_key}-{re.escape(latest_ver)}-(\d+)-linux(\d)(\d+)\.iso")
+        # also holds GNOME's minimal image. Only this edition's image, full or
+        # minimal as asked and named for this release, will do.
+        image = re.compile(rf"manjaro-{sf_key}-{re.escape(latest_ver)}-{'minimal-' if minimal else ''}"
+                           rf"(\d+)-linux(\d)(\d+)\.iso")
         # Links look like .../26.1.2/manjaro-kde-26.1.2-260910-linux71.iso/download
         images = [m for href in hrefs(r_sub.text)
-                  if (m := full_image.fullmatch(href.removesuffix("/download").rsplit("/", 1)[-1]))]
+                  if (m := image.fullmatch(href.removesuffix("/download").rsplit("/", 1)[-1]))]
         if not images:
-            raise ScrapeError(self.name, f"no {sf_key} {latest_ver} image in its folder on the Manjaro mirror")
+            kind = "minimal " if minimal else ""
+            raise ScrapeError(self.name, f"no {sf_key} {latest_ver} {kind}image in its folder on the Manjaro mirror")
         # 27.0 comes in two kernel builds, linux618 and linux73: take the
         # older kernel, the LTS one (6.18 below 7.3, though 618 > 73), and of
         # two builds on the same kernel the later one.

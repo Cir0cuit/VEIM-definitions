@@ -100,44 +100,76 @@ ARCH_IPXE_PAGES = {ARCH_IPXE: Resp(headers={"Last-Modified": "Sat, 24 Jul 2021 1
 
 # ------------------------------------------------------------------ Manjaro
 
-SF = "https://sourceforge.net/projects/manjarolinux/files/kde/"
+def _sf(edition):
+    return f"https://sourceforge.net/projects/manjarolinux/files/{edition}/"
 
 
-def _sf_folders(*names):
+SF = _sf("kde")
+
+
+def _sf_folders(*names, edition="kde"):
     return "<table>" + "".join(
-        f'<tr><th><a href="/projects/manjarolinux/files/kde/{n}/">{n}</a></th>'
-        f'<td><a href="/projects/manjarolinux/files/kde/{n}/stats/timeline">stats</a></td></tr>'
+        f'<tr><th><a href="/projects/manjarolinux/files/{edition}/{n}/">{n}</a></th>'
+        f'<td><a href="/projects/manjarolinux/files/{edition}/{n}/stats/timeline">stats</a></td></tr>'
         for n in names) + "</table>"
 
 
-def _sf_files(folder, *names):
+def _sf_files(folder, *names, edition="kde"):
     return "<table>" + "".join(
-        f'<tr><th><a href="https://sourceforge.net/projects/manjarolinux/files/kde/{folder}/{n}/download">'
+        f'<tr><th><a href="https://sourceforge.net/projects/manjarolinux/files/{edition}/{folder}/{n}/download">'
         f'{n}</a></th></tr>' for n in names) + "</table>"
 
 
-def _manjaro_folder(version, built, kernels=("linux618", "linux73")):
-    # Every image in two kernel builds, as 27.0 has them: LTS 6.18 and 7.3,
-    # which sort the other way as numbers.
+def _manjaro_images(version, built, edition="kde", kernel="linux618"):
+    """(full, minimal) image names of an edition's release on one kernel."""
+    return (f"manjaro-{edition}-{version}-{built}-{kernel}.iso",
+            f"manjaro-{edition}-{version}-minimal-{built}-{kernel}.iso")
+
+
+def _manjaro_folder(version, built, edition="kde", kernels=("linux618", "linux73")):
+    # Every image, full and minimal, in two kernel builds, as 27.0 has them:
+    # LTS 6.18 and 7.3, which sort the other way as numbers.
     names = []
     for kernel in kernels:
-        full = f"manjaro-kde-{version}-{built}-{kernel}.iso"
-        names += [full + ".sig", full + ".sha256", full, full + ".pkgs",
-                  f"manjaro-kde-{version}-minimal-{built}-{kernel}.iso"]
-    # Filed under kde, but GNOME's, on an older kernel still.
-    return _sf_files(version, *names, f"manjaro-gnome-{version}-{built}-linux612.iso")
+        for image in _manjaro_images(version, built, edition, kernel):
+            names += [image + ".sig", image + ".sha256", image, image + ".pkgs"]
+    # Filed under this edition, but another's, on an older kernel still.
+    other = "gnome" if edition == "kde" else "kde"
+    return _sf_files(version, *names, *_manjaro_images(version, built, other, "linux612"), edition=edition)
+
+
+def _manjaro_sum(name, edition="kde", sha="e" * 64):
+    version = name.split("-")[2]
+    url = f"https://downloads.sourceforge.net/project/manjarolinux/{edition}/{version}/{name}.sha256"
+    return {url: f"{sha}  {name}\n"}
 
 
 MANJARO_SUM = ("https://downloads.sourceforge.net/project/manjarolinux/kde/26.1.10/"
                "manjaro-kde-26.1.10-261020-linux618.iso.sha256")
-MANJARO_PAGES = {
-    # 26.1.10 against 26.1.9 is the text-order trap; 26.2.0-rc1 and -pre are
-    # the pre-releases above it.
-    SF: _sf_folders("26.1.9", "26.2.0-rc1", "26.1.10", "26.2.0-pre", "26.1.2", "25.0.10"),
-    SF + "26.1.10/": _manjaro_folder("26.1.10", "261020"),
-    SF + "26.1.9/": _manjaro_folder("26.1.9", "260930"),
-    MANJARO_SUM: "e" * 64 + "  manjaro-kde-26.1.10-261020-linux618.iso\n",
-}
+
+
+def _manjaro_pages(edition):
+    full, minimal = _manjaro_images("26.1.10", "261020", edition)
+    return {
+        # 26.1.10 against 26.1.9 is the text-order trap; 26.2.0-rc1 and -pre are
+        # the pre-releases above it.
+        _sf(edition): _sf_folders("26.1.9", "26.2.0-rc1", "26.1.10", "26.2.0-pre", "26.1.2", "25.0.10",
+                                  edition=edition),
+        _sf(edition) + "26.1.10/": _manjaro_folder("26.1.10", "261020", edition),
+        _sf(edition) + "26.1.9/": _manjaro_folder("26.1.9", "260930", edition),
+        **_manjaro_sum(full, edition),
+        **_manjaro_sum(minimal, edition, sha="a" * 64),
+    }
+
+
+MANJARO_PAGES = _manjaro_pages("kde")
+
+
+def _manjaro_case(flavor, edition, minimal):
+    full, small = _manjaro_images("26.1.10", "261020", edition)
+    return Case(pages=_manjaro_pages(edition), flavor=flavor, newest="26.1.10",
+                filename=small if minimal else full,
+                newest_urls=(_sf(edition), _sf(edition) + "26.1.10/"))
 
 
 # ------------------------------------------------------------------ EndeavourOS
@@ -233,9 +265,14 @@ CASES = {
         Case(pages=ARCH_IPXE_PAGES, flavor="ipxe-efi", newest="2021.07.24",
              filename="ipxe-arch-2021.07.24.efi", newest_urls=(ARCH_IPXE,)),
     ],
-    "manjaro": Case(pages=MANJARO_PAGES, flavor="plasma", newest="26.1.10",
-                    filename="manjaro-kde-26.1.10-261020-linux618.iso",
-                    newest_urls=(SF, SF + "26.1.10/")),
+    "manjaro": [
+        _manjaro_case("plasma", "kde", minimal=False),
+        _manjaro_case("gnome", "gnome", minimal=False),
+        _manjaro_case("xfce", "xfce", minimal=False),
+        _manjaro_case("plasma-minimal", "kde", minimal=True),
+        _manjaro_case("gnome-minimal", "gnome", minimal=True),
+        _manjaro_case("xfce-minimal", "xfce", minimal=True),
+    ],
     "endeavour": Case(pages={EOS: _autoindex(*EOS_NAMES)}, flavor="standard", newest="2026.08.15",
                       filename="EndeavourOS_Titan-Nova-2026.08.15.iso", newest_urls=(EOS,)),
     "omarchy": Case(pages={OMARCHY: OMARCHY_PAGE, OMARCHY_SUM: "d" * 64 + "  omarchy-4.0.10-x86.iso\n"},
@@ -400,6 +437,18 @@ def test_manjaro_refuses_another_editions_image_filed_in_its_folder(monkeypatch)
     with pytest.raises(ScrapeError):
         _fetch(monkeypatch, ManjaroRecipe, pages, "plasma")
 
+
+
+def test_manjaro_minimal_carries_its_own_checksum(monkeypatch):
+    assert _fetch(monkeypatch, ManjaroRecipe, MANJARO_PAGES, "plasma-minimal").sha256 == "a" * 64
+
+
+def test_manjaro_minimal_refuses_the_full_image_and_another_editions(monkeypatch):
+    pages = {**MANJARO_PAGES, SF + "26.1.10/": _sf_files(
+        "26.1.10", "manjaro-kde-26.1.10-261020-linux618.iso",
+        "manjaro-gnome-26.1.10-minimal-261020-linux618.iso")}
+    with pytest.raises(ScrapeError):
+        _fetch(monkeypatch, ManjaroRecipe, pages, "plasma-minimal")
 
 # ------------------------------------------------------------------ EndeavourOS
 
