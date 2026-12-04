@@ -20,12 +20,17 @@ class OpenSUSERecipe(DistroRecipe):
 
     MIRROR = "https://download.opensuse.org/"
 
-    # flavor -> the part of a Tumbleweed image name that says which one it is
+    # flavor -> (mirror directory, the image's whole name, its snapshot as "v").
+    # Reported by that snapshot: the "-Current.iso" alias this used to hand
+    # out, under the version "Tumbleweed", both stay the same for ever, so a
+    # snapshot downloaded a year ago still read as up to date.
     TUMBLEWEED = {
-        "tumbleweed-dvd": "DVD",
-        "tumbleweed-kde": "KDE-Live",
-        "tumbleweed-gnome": "GNOME-Live",
-        "tumbleweed-net": "NET",
+        "tumbleweed-dvd": ("tumbleweed/iso/", r"openSUSE-Tumbleweed-DVD-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        "tumbleweed-kde": ("tumbleweed/iso/",
+                           r"openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        "tumbleweed-gnome": ("tumbleweed/iso/",
+                             r"openSUSE-Tumbleweed-GNOME-Live-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
+        "tumbleweed-net": ("tumbleweed/iso/", r"openSUSE-Tumbleweed-NET-x86_64-Snapshot(?P<v>\d{8})-Media\.iso"),
     }
 
     def _listing(self, session, path: str) -> List[str]:
@@ -34,28 +39,30 @@ class OpenSUSERecipe(DistroRecipe):
         r.raise_for_status()
         return [entry["name"] for entry in r.json().get("data", [])]
 
-    def _tumbleweed(self, session, kind: str) -> DownloadInfo:
-        """The newest snapshot, by its own name.
-
-        This used to hand out the "-Current.iso" alias under the version
-        "Tumbleweed". Both stay the same for ever, so a snapshot downloaded a
-        year ago still read as up to date.
-        """
-        found = {}
-        for name in self._listing(session, "tumbleweed/iso/"):
-            m = re.fullmatch(rf'openSUSE-Tumbleweed-{kind}-x86_64-Snapshot(\d{{8}})-Media\.iso', name)
-            if m:
-                found[m.group(1)] = name
+    def _newest(self, session, path: str, pattern: str, sort, version) -> DownloadInfo:
+        """The image in a mirror directory whose whole name is `pattern`, the
+        highest by `sort` of its match, reported as `version` of it. With the
+        SHA-256 beside it when the directory lists one; Leap's installers have
+        only a SHA-512."""
+        names = self._listing(session, path)
+        found = [m for m in (re.fullmatch(pattern, n) for n in names) if m]
         if not found:
-            raise ScrapeError(self.name, f"no Tumbleweed {kind} snapshot listed on the mirror")
-        snapshot = max(found)
-        return DownloadInfo(version=snapshot, filename=found[snapshot],
-                            url=f"{self.MIRROR}tumbleweed/iso/{found[snapshot]}")
+            raise ScrapeError(self.name, f"the mirror lists no image in {path} named like {pattern}")
+        best = max(found, key=sort)
+        name = best.group(0)
+        url = f"{self.MIRROR}{path}{name}"
+        sha256 = published_sha256(session, url + ".sha256", name, self.name) if name + ".sha256" in names else ""
+        return DownloadInfo(version=version(best), url=url, filename=name, sha256=sha256)
 
     def _resolve(self, session, target: str) -> DownloadInfo:
         if target not in self.TUMBLEWEED:
             raise ScrapeError(self.name, f"no such edition: {target}")
-        return self._tumbleweed(session, self.TUMBLEWEED[target])
+        path, pattern = self.TUMBLEWEED[target]
+        # "n" is the image's own build number, where it has one; the snapshot
+        # comes first.
+        return self._newest(session, path, pattern,
+                            sort=lambda m: (m["v"], version_key(m.groupdict().get("n") or "")),
+                            version=lambda m: m["v"])
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
@@ -82,6 +89,21 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
     # already carries images for the next release while that is still a beta.
     LEAP_PAGE = "https://get.opensuse.org/leap/"
 
+    # Leap 16 and later: flavor -> (directory under distribution/leap/<v>/,
+    # the image's whole name with {v} for the release and "b" for its build).
+    # Leap 16 replaced "iso/openSUSE-Leap-15.6-DVD-..." with
+    # "offline/Leap-16.0-offline-installer-...". The old code knew only the
+    # first, took 16.0 for a release with no images, and went on serving 15.6.
+    LEAP16 = {
+        "leap-dvd": ("offline/", r"Leap-{v}-offline-installer-x86_64-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso"),
+        "leap-net": ("offline/", r"Leap-{v}-online-installer-x86_64-Build(?P<b>\d+(?:\.\d+)*)\.install\.iso"),
+    }
+    # Leap 15 and earlier, one image per release under a fixed name.
+    LEAP15 = {
+        "leap-dvd": ("iso/", r"openSUSE-Leap-{v}-DVD-x86_64-Current\.iso"),
+        "leap-net": ("iso/", r"openSUSE-Leap-{v}-NET-x86_64-Current\.iso"),
+    }
+
     def _current_leap(self, session) -> str:
         """The release get.opensuse.org/leap/ redirects to.
 
@@ -97,37 +119,21 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
             raise ScrapeError(self.name, "get.opensuse.org no longer redirects to a Leap release")
         return m.group(1)
 
-    def _leap(self, session, offline: bool) -> DownloadInfo:
-        """The current Leap, in whichever layout that release uses.
-
-        Leap 16 replaced "iso/openSUSE-Leap-15.6-DVD-..." with
-        "offline/Leap-16.0-offline-installer-...". The old code knew only the
-        first, took 16.0 for a release with no images, and went on serving 15.6.
-        """
-        version = self._current_leap(session)
-        if int(version.split(".")[0]) >= 16:
-            kind = "offline" if offline else "online"
-            builds = {}
-            for name in self._listing(session, f"distribution/leap/{version}/offline/"):
-                m = re.fullmatch(rf'Leap-{re.escape(version)}-{kind}-installer-x86_64-Build([\d.]+)\.install\.iso', name)
-                if m:
-                    builds[m.group(1)] = name
-            if builds:
-                build = max(builds, key=lambda b: tuple(int(n) for n in b.split(".")))
-                return DownloadInfo(
-                    version=f"{version} (Build {build})", filename=builds[build],
-                    url=f"{self.MIRROR}distribution/leap/{version}/offline/{builds[build]}")
-        else:
-            fname = f"openSUSE-Leap-{version}-{'DVD' if offline else 'NET'}-x86_64-Current.iso"
-            if fname in self._listing(session, f"distribution/leap/{version}/iso/"):
-                return DownloadInfo(version=version, filename=fname,
-                                    url=f"{self.MIRROR}distribution/leap/{version}/iso/{fname}")
-        raise ScrapeError(self.name, f"Leap {version} is current, but the mirror lists no image for it")
-
     def _resolve(self, session, target: str) -> DownloadInfo:
-        if target not in ("leap-dvd", "leap-net"):
+        if target not in self.LEAP16:
             raise ScrapeError(self.name, f"no such edition: {target}")
-        return self._leap(session, offline=target == "leap-dvd")
+        version = self._current_leap(session)
+        layout = self.LEAP16 if int(version.split(".")[0]) >= 16 else self.LEAP15
+        if target not in layout:
+            raise ScrapeError(self.name, f"Leap {version} is current, and it has no {target} image")
+        subdir, pattern = layout[target]
+        try:
+            return self._newest(
+                session, f"distribution/leap/{version}/{subdir}", pattern.format(v=re.escape(version)),
+                sort=lambda m: version_key(m.groupdict().get("b") or ""),
+                version=lambda m: f"{version} (Build {m['b']})" if m.groupdict().get("b") else version)
+        except ScrapeError:
+            raise ScrapeError(self.name, f"Leap {version} is current, but the mirror lists no image for it")
 
 
 class NixOSRecipe(DistroRecipe):

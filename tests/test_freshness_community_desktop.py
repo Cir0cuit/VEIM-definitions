@@ -26,9 +26,17 @@ def _rss(*paths):
         f"<item><title><![CDATA[{p}]]></title></item>" for p in paths) + "</channel></rss>"
 
 
+SUM = "5e" * 32
+
 # ----------------------------------------------------------------- openSUSE
 
 SUSE = "https://download.opensuse.org/"
+
+
+def _suse_sum(path, name):
+    return {f"{SUSE}{path}{name}.sha256": f"{SUM}  {name}\n"}
+
+
 TW = SUSE + "tumbleweed/iso/?jsontable"
 LEAP_PAGE = "https://get.opensuse.org/leap/"
 LEAP16 = SUSE + "distribution/leap/16.0/offline/?jsontable"
@@ -54,13 +62,13 @@ SUSE_PAGES = {
         "Leap-16.0-offline-installer-x86_64-Build178.3.install.iso",
         "Leap-16.0-online-installer-x86_64-Build178.9.install.iso",
         "Leap-16.0-online-installer-x86_64-Build178.27.install.iso",
-        "Leap-16.0-online-installer-x86_64-Build178.10.install.iso"),
+        "Leap-16.0-online-installer-x86_64-Build178.10.install.iso",
+        "Leap-16.0-online-installer-x86_64-Build178.27.install.iso.sha512"),
     SUSE + "distribution/leap/16.1/offline/?jsontable": _jsontable(
         "Leap-16.1-offline-installer-x86_64-Build53.1.install.iso"),
     SUSE + "distribution/leap/15.6/iso/?jsontable": _jsontable("openSUSE-Leap-15.6-DVD-x86_64-Current.iso"),
+    **_suse_sum("tumbleweed/iso/", "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso"),
 }
-
-SUM = "5e" * 32
 
 # ---------------------------------------------------------------- NixOS
 
@@ -219,7 +227,8 @@ def _ll_sum(ver):
 CASES = {
     "opensuse": [
         Case(pages=SUSE_PAGES, flavor="tumbleweed-dvd", newest="20261003",
-             filename="openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso", newest_urls=(TW,)),
+             filename="openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261003-Media.iso", newest_urls=(TW,),
+             extra={"sha256": SUM}),
         Case(pages=SUSE_PAGES, flavor="tumbleweed-kde", newest="20261003",
              filename="openSUSE-Tumbleweed-KDE-Live-x86_64-Snapshot20261003-Media.iso", newest_urls=(TW,)),
     ],
