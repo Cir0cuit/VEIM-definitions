@@ -127,6 +127,7 @@ OFFICIAL = [
     ("devuan_excalibur_6.1.1_amd64_netinstall.iso", "devuan", "netinstall", "6.1.1"),
     ("slackware64-15.0-install-dvd.iso", "slackware", "install-dvd", "15.0"),
     ("archlinux-2026.09.01-x86_64.iso", "arch", "standard", "2026.09.01"),
+    ("ipxe-arch-2021.07.24.efi", "arch", "ipxe-efi", "2021.07.24"),
     ("manjaro-kde-26.1.2-260910-linux71.iso", "manjaro", "plasma", "26.1.2"),
     ("EndeavourOS_Titan-Nova-2026.08.15.iso", "endeavour", "standard", "2026.08.15"),
     ("EndeavourOS_Titan-Nova-2026.08.15_R1.iso", "endeavour", "standard", "2026.08.15 R1"),
@@ -204,6 +205,7 @@ LEFT_ALONE = [
     "clonezilla-live-galaxybook-20260808.iso",      # customised: no official version in it
     "clonezilla-live-3.3.3-37-amd64-custom.iso",    # official name with something added
     "my-archlinux-2026.09.01-x86_64.iso",
+    "ipxe-arch-2021.07.24.iso",                     # the netboot image is only an .efi here
     "ubuntu-26.04.1-desktop-amd64 (1).iso",
     "xubuntu-26.10-minimal-riscv64.iso",            # not x86_64
     "kali-linux-2026.2-live-amd64.iso",             # real, but torrent-only: nothing to update from
@@ -228,6 +230,7 @@ LEFT_ALONE = [
     # Official, but the name is the same for every release.
     "netboot.xyz.iso",
     "netboot.xyz.efi",
+    "ipxe-arch.efi",
     "bazzite-stable-amd64.iso",
     "bazzite-stable-live-amd64.iso",
     "openSUSE-Tumbleweed-DVD-x86_64-Current.iso",

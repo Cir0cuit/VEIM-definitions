@@ -15,10 +15,10 @@ Names that stay the same from one release to the next (the "-Current" and
 "-latest-" aliases, Bazzite's "-stable", upstream's own netboot.xyz.iso) are
 deliberately absent: there is no telling which release such a file holds.
 Where VEIM renames such a download so that it does say (Bazzite, Talos,
-netboot.xyz), the rule reads VEIM's name instead.
+netboot.xyz, Arch's iPXE image), the rule reads VEIM's name instead.
 
-Not every image is an ISO - netboot.xyz also ships bare .efi files, which
-Ventoy boots too - so each rule spells out its own extension.
+Not every image is an ISO - netboot.xyz and Arch also ship bare .efi files,
+which Ventoy boots too - so each rule spells out its own extension.
 """
 import re
 from typing import Callable, Dict, List, Optional, Union
@@ -189,6 +189,8 @@ _RULES: List[_Rule] = [
     _Rule("slackware", rf"slackware64-{V}-install-dvd\.iso", "install-dvd"),
 
     _Rule("arch", r"archlinux-(?P<v>\d{4}\.\d{2}\.\d{2})-x86_64\.iso", "standard"),
+    # VEIM's own name for it: upstream's is ipxe-arch.efi for every build.
+    _Rule("arch", r"ipxe-arch-(?P<v>\d{4}\.\d{2}\.\d{2})\.efi", "ipxe-efi"),
     _Rule("manjaro", rf"manjaro-(?P<f>kde|gnome|xfce)-{V}-\d+-linux\d+\.iso",
           {"kde": "plasma", "gnome": "gnome", "xfce": "xfce"}),
     _Rule("endeavour", r"EndeavourOS_[A-Za-z_-]+-(?P<v>\d{4}\.\d{2}\.\d{2})\.iso", "standard"),

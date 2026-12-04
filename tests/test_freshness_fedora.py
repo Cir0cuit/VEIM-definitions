@@ -89,6 +89,14 @@ def _arch_index(*releases, latest="2026.10.01"):
 ARCH_RELEASES = (_arch_release("2026.08.01"), _arch_release("2026.10.01"),
                  _arch_release("2026.09.01"), _arch_release("2026.07.01", available=False))
 
+# The iPXE image is one file under a name that never changes, and it fetches
+# the newest release at boot: there is no listing, so nothing to order and no
+# older build or pre-release to pass over. Its Last-Modified is its version;
+# the Case proves that is what is reported, and that a HEAD which fails or
+# carries no date is refused rather than answered with a guess.
+ARCH_IPXE = ArchRecipe.IPXE_EFI
+ARCH_IPXE_PAGES = {ARCH_IPXE: Resp(headers={"Last-Modified": "Sat, 24 Jul 2021 15:13:23 GMT"})}
+
 
 # ------------------------------------------------------------------ Manjaro
 
@@ -209,9 +217,13 @@ CASES = {
     ],
     "fedora_spins": _fedora_case("mate", "44", "Fedora-MATE_Compiz-Live-44-1.7.x86_64.iso"),
     "fedora_labs": _fedora_case("python-classroom", "44", "Fedora-Python-Classroom-Live-44-1.7.x86_64.iso"),
-    "arch": Case(pages={ARCH_INDEX: _arch_index(*ARCH_RELEASES)}, flavor="standard",
-                 newest="2026.10.01", filename="archlinux-2026.10.01-x86_64.iso",
-                 newest_urls=(ARCH_INDEX,)),
+    "arch": [
+        Case(pages={ARCH_INDEX: _arch_index(*ARCH_RELEASES)}, flavor="standard",
+             newest="2026.10.01", filename="archlinux-2026.10.01-x86_64.iso",
+             newest_urls=(ARCH_INDEX,)),
+        Case(pages=ARCH_IPXE_PAGES, flavor="ipxe-efi", newest="2021.07.24",
+             filename="ipxe-arch-2021.07.24.efi", newest_urls=(ARCH_IPXE,)),
+    ],
     "manjaro": Case(pages=MANJARO_PAGES, flavor="plasma", newest="26.1.10",
                     filename="manjaro-kde-26.1.10-261020-linux71.iso",
                     newest_urls=(SF, SF + "26.1.10/")),
@@ -325,6 +337,18 @@ def test_arch_reads_the_list_not_its_summary(monkeypatch, latest):
 def test_arch_withdrawn_release_is_not_offered(monkeypatch):
     pages = {ARCH_INDEX: _arch_index(*ARCH_RELEASES, _arch_release("2026.11.01", available=False))}
     assert _fetch(monkeypatch, ArchRecipe, pages, "standard").version == "2026.10.01"
+
+
+def test_arch_ipxe_rebuilt_image_is_a_newer_version(monkeypatch):
+    pages = {ARCH_IPXE: Resp(headers={"Last-Modified": "Mon, 02 Nov 2026 09:00:00 GMT"})}
+    info = _fetch(monkeypatch, ArchRecipe, pages, "ipxe-efi")
+    assert (info.version, info.filename, info.url) == ("2026.11.02", "ipxe-arch-2026.11.02.efi", ARCH_IPXE)
+    assert info.sha256 == ""            # Arch signs it, but publishes no SHA-256
+
+
+def test_arch_ipxe_without_a_date_is_refused(monkeypatch):
+    with pytest.raises(ScrapeError):
+        _fetch(monkeypatch, ArchRecipe, {ARCH_IPXE: Resp()}, "ipxe-efi")
 
 
 # ------------------------------------------------------------------ Manjaro
