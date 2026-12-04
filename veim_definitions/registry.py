@@ -16,7 +16,8 @@ from veim_definitions.recipes.gaming import BazziteRecipe, GarudaRecipe, CachyOS
 from veim_definitions.recipes.community_desktop import (
     OpenSUSERecipe, OpenSUSELeapRecipe, NixOSRecipe, ElementaryRecipe, TuxedoRecipe, MageiaRecipe)
 from veim_definitions.recipes.specialized import (
-    ArtixRecipe, ArtixOtherInitRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe)
+    ArtixRecipe, ArtixOtherInitRecipe, SparkyRecipe, SparkyRollingRecipe, TailsRecipe, FydeOSRecipe,
+    HackerOSRecipe, AlmaLinuxRecipe)
 from veim_definitions.recipes.debian_family import (
     MXLinuxRecipe, AntiXRecipe, DevuanRecipe, Q4OSRecipe, GrmlRecipe)
 from veim_definitions.recipes.independent import VoidRecipe, GentooRecipe, SlackwareRecipe
@@ -46,6 +47,15 @@ MOVED_FLAVORS = {
     ("opensuse", "leap-dvd"): "opensuse_leap",
     ("opensuse", "leap-net"): "opensuse_leap",
     ("artix", "base-runit"): "artix_other_init",
+    ("sparky", "rolling-xfce"): "sparky_rolling",
+    ("sparky", "rolling-kde"): "sparky_rolling",
+    ("sparky", "rolling-lxqt"): "sparky_rolling",
+    ("sparky", "rolling-mate"): "sparky_rolling",
+    ("sparky", "rolling-minimalgui"): "sparky_rolling",
+    ("sparky", "rolling-minimalcli"): "sparky_rolling",
+    ("sparky", "rolling-gameover"): "sparky_rolling",
+    ("sparky", "rolling-multimedia"): "sparky_rolling",
+    ("sparky", "rolling-rescue"): "sparky_rolling",
 }
 
 # Every entry in the catalog, and the filter chip it appears under.
@@ -124,6 +134,7 @@ CATALOG = {
     TinyCoreRecipe: "Lightweight",
     AlpineRecipe: "Lightweight",
     SparkyRecipe: "Lightweight",
+    SparkyRollingRecipe: "Lightweight",
     Q4OSRecipe: "Lightweight",
 }
 

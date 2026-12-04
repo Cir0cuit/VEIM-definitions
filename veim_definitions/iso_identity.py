@@ -293,8 +293,8 @@ _RULES: List[_Rule] = [
     _Rule("alpine", rf"alpine-(?P<f>standard|extended|virt|xen)-{V}-x86_64\.iso",
           _same("standard", "extended", "virt", "xen")),
     # The rolling line is numbered by year and month, the stable one like Debian.
-    _Rule("sparky", r"sparkylinux-(?P<v>\d{4}\.\d{2})-x86_64-(?P<f>xfce|kde|lxqt|mate|minimalgui"
-                    r"|minimalcli|gameover|multimedia|rescue)\.iso",
+    _Rule("sparky_rolling", r"sparkylinux-(?P<v>\d{4}\.\d{2})-x86_64-(?P<f>xfce|kde|lxqt|mate|minimalgui"
+                            r"|minimalcli|gameover|multimedia|rescue)\.iso",
           lambda m: "rolling-" + m.group("f").lower()),
     _Rule("sparky", rf"sparkylinux-{V}-x86_64-(?P<f>xfce|kde|lxqt|mate|minimalgui|minimalcli)\.iso",
           _same("xfce", "kde", "lxqt", "mate", "minimalgui", "minimalcli")),

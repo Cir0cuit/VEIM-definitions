@@ -1,5 +1,5 @@
 """Freshness Cases for veim_definitions/recipes/specialized.py: both Artix entries,
-Sparky, Tails, FydeOS, HackerOS and AlmaLinux. See tests/freshness.py for what a
+Sparky (stable and rolling), Tails, FydeOS, HackerOS and AlmaLinux. See tests/freshness.py for what a
 Case must hold.
 
 Until 2026-10 four of these took the first link on the page (Sparky, Tails,
@@ -14,7 +14,8 @@ import pytest
 from veim_definitions.iso_identity import identify
 from veim_definitions.common import ScrapeError
 from veim_definitions.recipes.specialized import (
-    AlmaLinuxRecipe, ArtixOtherInitRecipe, ArtixRecipe, FydeOSRecipe, HackerOSRecipe, SparkyRecipe, TailsRecipe)
+    AlmaLinuxRecipe, ArtixOtherInitRecipe, ArtixRecipe, FydeOSRecipe, HackerOSRecipe, SparkyRecipe,
+    SparkyRollingRecipe, TailsRecipe)
 from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, use
 
 
@@ -94,8 +95,8 @@ def _artix_case(edition):
 
 # ------------------------------------------------------------------ Sparky
 
-SPARKY_STABLE = SparkyRecipe.STABLE_PAGE
-SPARKY_ROLLING = SparkyRecipe.ROLLING_PAGE
+SPARKY_STABLE = SparkyRecipe.PAGE
+SPARKY_ROLLING = SparkyRollingRecipe.PAGE
 _IA, _SF = "https://archive.org/download/sparkylinux", "https://sourceforge.net/projects/sparkylinux/files"
 
 SPARKY_STABLE_LINKS = (
@@ -232,6 +233,8 @@ CASES = {
         Case(pages={SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS)}, flavor="xfce", newest="8.10",
              filename="sparkylinux-8.10-x86_64-xfce.iso", newest_urls=(SPARKY_STABLE,),
              extra={"newer": ({SPARKY_STABLE: _links(*SPARKY_STABLE_LINKS, f"{_SF}/xfce/sparkylinux-9.0-x86_64-xfce.iso/download")}, "9.0")}),
+    ],
+    "sparky_rolling": [
         Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS)}, flavor="rolling-minimalgui", newest="2026.09",
              filename="sparkylinux-2026.09-x86_64-minimalgui.iso", newest_urls=(SPARKY_ROLLING,)),
         Case(pages={SPARKY_ROLLING: _links(*SPARKY_ROLLING_LINKS)}, flavor="rolling-gameover", newest="2026.06",
@@ -274,7 +277,8 @@ CASES = {
 EXEMPT = {}
 
 RECIPES = {cls.key: cls for cls in (
-    ArtixRecipe, ArtixOtherInitRecipe, SparkyRecipe, TailsRecipe, FydeOSRecipe, HackerOSRecipe, AlmaLinuxRecipe)}
+    ArtixRecipe, ArtixOtherInitRecipe, SparkyRecipe, SparkyRollingRecipe, TailsRecipe, FydeOSRecipe,
+    HackerOSRecipe, AlmaLinuxRecipe)}
 
 
 def _cases():

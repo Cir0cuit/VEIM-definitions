@@ -92,32 +92,23 @@ class SparkyRecipe(DistroRecipe):
         FlavorInfo("mate", "MATE Edition"),
         FlavorInfo("minimalgui", "MinimalGUI (Openbox)"),
         FlavorInfo("minimalcli", "MinimalCLI"),
-        FlavorInfo("rolling-xfce", "Rolling: Xfce"),
-        FlavorInfo("rolling-kde", "Rolling: KDE Plasma"),
-        FlavorInfo("rolling-lxqt", "Rolling: LXQt"),
-        FlavorInfo("rolling-mate", "Rolling: MATE"),
-        FlavorInfo("rolling-minimalgui", "Rolling: MinimalGUI"),
-        FlavorInfo("rolling-minimalcli", "Rolling: MinimalCLI"),
-        FlavorInfo("rolling-gameover", "Rolling: GameOver"),
-        FlavorInfo("rolling-multimedia", "Rolling: Multimedia"),
-        FlavorInfo("rolling-rescue", "Rolling: Rescue"),
     ]
 
-    STABLE_PAGE = "https://sparkylinux.org/download/stable/"
-    ROLLING_PAGE = "https://sparkylinux.org/download/rolling/"
-    STABLE = {"xfce", "kde", "lxqt", "mate", "minimalgui", "minimalcli"}
-    ROLLING = STABLE | {"gameover", "multimedia", "rescue"}
+    PAGE = "https://sparkylinux.org/download/stable/"
+    # Each line has its own version shape (8.4 against 2026.09), so a page
+    # that links the other line's image cannot pass it off as this one's.
+    VERSION = r'\d{1,2}\.\d+'
+    # What a flavor id carries in front of the edition's name in the image's.
+    PREFIX = ""
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        target = flavor_id.lower()
-        rolling = target.startswith("rolling-")
-        target = target[len("rolling-"):] if rolling else target
-        if target not in (self.ROLLING if rolling else self.STABLE):
+        if flavor_id not in {f.id for f in self.FLAVORS}:
             raise ScrapeError(self.name, f"unknown Sparky edition {flavor_id!r}")
+        target = flavor_id[len(self.PREFIX):].lower()
 
         session = self.get_session()
         try:
-            r = session.get(self.ROLLING_PAGE if rolling else self.STABLE_PAGE, timeout=15)
+            r = session.get(self.PAGE, timeout=15)
             r.raise_for_status()
         except Exception as e:
             log.warning(f"[Sparky] Scrape error: {e}")
@@ -125,15 +116,12 @@ class SparkyRecipe(DistroRecipe):
 
         # The pages link direct ISOs (archive.org) alongside SourceForge
         # checksum/signature files; match the ISO itself and skip the .sig/.txt
-        # siblings that share the same stem. Each line has its own version
-        # shape (8.4 against 2026.09), so a page that links the other line's
-        # image cannot pass it off as this one's.
-        ver = r'\d{4}\.\d{2}' if rolling else r'\d{1,2}\.\d+'
+        # siblings that share the same stem.
         found = re.findall(
-            rf'(https?://[^"\'\s<>]*?/(sparkylinux-({ver})-x86_64-{target}\.iso)(?![.\w])[^"\'\s<>]*)', r.text)
+            rf'(https?://[^"\'\s<>]*?/(sparkylinux-({self.VERSION})-x86_64-{re.escape(target)}\.iso)'
+            rf'(?![.\w])[^"\'\s<>]*)', r.text)
         if not found:
-            page = "rolling" if rolling else "stable"
-            raise ScrapeError(self.name, f"no current {target} ISO listed on the {page} download page")
+            raise ScrapeError(self.name, f"no current {target} ISO listed on {self.PAGE}")
 
         # The newest by number, not the first listed: a page that keeps the
         # previous point release beside the new one lists either first. Of the
@@ -142,6 +130,29 @@ class SparkyRecipe(DistroRecipe):
         url, fname, version = max(
             found, key=lambda f: (version_key(f[2]), not f[0].endswith("/download")))
         return DownloadInfo(version=version, url=url, filename=fname)
+
+
+class SparkyRollingRecipe(SparkyRecipe):
+    key = "sparky_rolling"
+    name = "SparkyLinux Rolling"
+    description = ("SparkyLinux's rolling line, built on Debian testing and released as "
+                   "dated snapshots, with gaming, multimedia and rescue editions.")
+
+    FLAVORS = [
+        FlavorInfo("rolling-xfce", "Xfce"),
+        FlavorInfo("rolling-kde", "KDE Plasma"),
+        FlavorInfo("rolling-lxqt", "LXQt"),
+        FlavorInfo("rolling-mate", "MATE"),
+        FlavorInfo("rolling-minimalgui", "MinimalGUI"),
+        FlavorInfo("rolling-minimalcli", "MinimalCLI"),
+        FlavorInfo("rolling-gameover", "GameOver"),
+        FlavorInfo("rolling-multimedia", "Multimedia"),
+        FlavorInfo("rolling-rescue", "Rescue"),
+    ]
+
+    PAGE = "https://sparkylinux.org/download/rolling/"
+    VERSION = r'\d{4}\.\d{2}'
+    PREFIX = "rolling-"
 
 
 class TailsRecipe(DistroRecipe):
