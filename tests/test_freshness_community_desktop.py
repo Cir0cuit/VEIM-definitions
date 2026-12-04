@@ -309,6 +309,10 @@ ZORIN_PAGES = {
     ZORIN + "18/education/": _zorin("Education", "18-{e}-64-bit", "18.1-{e}-64-bit",
                                     "18-{e}-64-bit-r3", "18.2-{e}-Beta-64-bit-r1"),
     ZORIN + "17/core/": _zorin("Core", "17.3-{e}-64-bit-r2", "17.3-{e}-64-bit"),
+    ZMIRROR + "SHA256SUMS.txt": (f"{'1' * 64}  Zorin-OS-18.1-Core-64-bit.iso\n"
+                                 f"{SUM}  Zorin-OS-18.1-Core-64-bit-r2.iso\n"
+                                 f"{'2' * 64}  Zorin-OS-18-Education-64-bit-r3.iso\n"
+                                 f"{'ed' * 32}  Zorin-OS-18.1-Education-64-bit.iso\n"),
 }
 
 # Lite has no page on zorin.com; it is read from the mirror tree, where 19
@@ -414,10 +418,11 @@ CASES = {
     ],
     "zorin": [
         Case(pages=ZORIN_PAGES, flavor="core", newest="18.1 r2", filename="Zorin-OS-18.1-Core-64-bit-r2.iso",
-             newest_urls=(ZORIN, ZORIN + "18/core/")),
+             newest_urls=(ZORIN, ZORIN + "18/core/"), extra={"sha256": SUM}),
         # "18 r3" is older than 18.1, though 3 is more than 1.
         Case(pages=ZORIN_PAGES, flavor="education", newest="18.1",
-             filename="Zorin-OS-18.1-Education-64-bit.iso", newest_urls=(ZORIN, ZORIN + "18/education/")),
+             filename="Zorin-OS-18.1-Education-64-bit.iso", newest_urls=(ZORIN, ZORIN + "18/education/"),
+             extra={"sha256": "ed" * 32}),
         # 19 holds no Lite and is passed over; failing to read it still raises.
         Case(pages=ZLITE_PAGES, flavor="lite", newest="18.1 r10", filename="Zorin-OS-18.1-Lite-64-bit-r10.iso",
              newest_urls=(ZLITE, ZLITE + "19/", ZLITE + "18/"), extra={"sha256": SUM}),

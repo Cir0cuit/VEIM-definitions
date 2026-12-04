@@ -210,7 +210,10 @@ class ZorinRecipe(DistroRecipe):
         if not found:
             raise ScrapeError(self.name, f"no {target} ISO listed for series {major}")
         version, url = found[max(found)]
-        return DownloadInfo(version=version, url=url, filename=url.split("/")[-1])
+        folder, fname = url.rsplit("/", 1)
+        # Each mirror's series folder carries Zorin's SHA256SUMS.txt.
+        sha256 = published_sha256(session, folder + "/SHA256SUMS.txt", fname, self.name)
+        return DownloadInfo(version=version, url=url, filename=fname, sha256=sha256)
 
 
 class LinuxLiteRecipe(DistroRecipe):
