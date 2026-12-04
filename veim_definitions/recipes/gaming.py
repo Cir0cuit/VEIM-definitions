@@ -79,9 +79,12 @@ class GarudaRecipe(DistroRecipe):
         FlavorInfo("hyprland", "Hyprland Edition"),
         FlavorInfo("sway", "Sway Edition"),
         FlavorInfo("i3", "i3 Edition"),
+        FlavorInfo("cosmic", "COSMIC"),
     ]
 
-    LATEST = "https://iso.builds.garudalinux.org/iso/latest/garuda/{}/latest.iso"
+    LATEST = "https://iso.builds.garudalinux.org/iso/latest/{}/{}/latest.iso"
+    # Editions Garuda builds under iso/community/ rather than iso/garuda/.
+    COMMUNITY = {"cosmic"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
@@ -93,7 +96,7 @@ class GarudaRecipe(DistroRecipe):
         # there ahead of a release, and that offered builds Garuda had not
         # announced (261006 while the release was 260819). latest.iso is the
         # redirect Garuda itself keeps pointed at the release.
-        pointer = self.LATEST.format(target)
+        pointer = self.LATEST.format("community" if target in self.COMMUNITY else "garuda", target)
         try:
             r = session.head(pointer, allow_redirects=False, timeout=15)
         except Exception as e:

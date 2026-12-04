@@ -219,9 +219,9 @@ _RULES: List[_Rule] = [
            "bazzite-nvidia-open": "desktop-nvidia-open", "bazzite-gnome-nvidia": "desktop-gnome-nvidia",
            "bazzite-gnome-nvidia-open": "desktop-gnome-nvidia-open"}),
     _Rule("garuda", r"garuda-(?P<f>dr460nized-gaming|dr460nized|gnome|kde-lite|xfce|cinnamon|mokka"
-                    r"|hyprland|sway|i3)-linux-[a-z]+-(?P<v>\d{6})\.iso",
+                    r"|hyprland|sway|i3|cosmic)-linux-[a-z]+-(?P<v>\d{6})\.iso",
           _same("dr460nized-gaming", "dr460nized", "gnome", "kde-lite", "xfce", "cinnamon", "mokka",
-                "hyprland", "sway", "i3")),
+                "hyprland", "sway", "i3", "cosmic")),
     _Rule("cachyos", r"cachyos-(?P<f>desktop|handheld)-linux-(?P<v>\d{6})\.iso",
           _same("desktop", "handheld")),
     _Rule("nobara", r"Nobara-(?P<v>\d+)-(?P<f>Official|KDE|GNOME|Steam-HTPC|Steam-Handheld)"

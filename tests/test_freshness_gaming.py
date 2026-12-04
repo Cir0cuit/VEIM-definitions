@@ -381,7 +381,7 @@ def test_bazzite_refuses_an_unknown_edition(monkeypatch):
 
 # ------------------------------------------------------------------ Garuda
 
-GARUDA_LATEST = GarudaRecipe.LATEST.format("mokka")
+GARUDA_LATEST = GarudaRecipe.LATEST.format("garuda", "mokka")
 GARUDA_ISO = "https://iso.builds.garudalinux.org/iso/garuda/mokka/260819/garuda-mokka-linux-garuda-260819.iso"
 _GARUDA = {
     GARUDA_LATEST: Resp("<html>302 Found</html>", 302, headers={"Location": GARUDA_ISO}),
@@ -404,6 +404,33 @@ def test_garuda_takes_the_release_latest_iso_names_not_the_newest_build(monkeypa
 
 def test_garuda_refuses_rather_than_falling_back(monkeypatch):
     assert_no_fallback(monkeypatch, GarudaRecipe, GARUDA_CASE)
+
+
+# COSMIC is built under iso/community/, and so is its latest.iso.
+GARUDA_COSMIC_LATEST = GarudaRecipe.LATEST.format("community", "cosmic")
+GARUDA_COSMIC_ISO = ("https://iso.builds.garudalinux.org/iso/community/cosmic/260819/"
+                     "garuda-cosmic-linux-garuda-260819.iso")
+_GARUDA_COSMIC = {
+    GARUDA_COSMIC_LATEST: Resp("<html>302 Found</html>", 302, headers={"Location": GARUDA_COSMIC_ISO}),
+    GARUDA_COSMIC_ISO + ".sha256": f"{HASH}  garuda-cosmic-linux-garuda-260819.iso\n",
+    "https://iso.builds.garudalinux.org/iso/community/cosmic/": _listing("../", "260818/", "260819/", "260822/"),
+}
+GARUDA_COSMIC_CASE = Case(pages=_GARUDA_COSMIC, flavor="cosmic", newest="260819",
+                          filename="garuda-cosmic-linux-garuda-260819.iso", newest_urls=(GARUDA_COSMIC_LATEST,))
+
+
+def test_garuda_reads_cosmic_from_the_community_tree(monkeypatch):
+    recipe, session = use(monkeypatch, GarudaRecipe(), _GARUDA_COSMIC)
+    info = recipe.fetch_download_info("cosmic")
+    assert (info.version, info.url, info.filename, info.sha256) == (
+        "260819", GARUDA_COSMIC_ISO, GARUDA_COSMIC_CASE.filename, HASH)
+    assert session.asked == [GARUDA_COSMIC_LATEST, GARUDA_COSMIC_ISO + ".sha256"]
+    found = identify(info.filename)
+    assert (found.key, found.flavor_id, found.version) == ("garuda", "cosmic", "260819")
+
+
+def test_garuda_cosmic_refuses_rather_than_falling_back(monkeypatch):
+    assert_no_fallback(monkeypatch, GarudaRecipe, GARUDA_COSMIC_CASE)
 
 
 def test_garuda_refuses_a_pointer_that_names_no_iso(monkeypatch):
