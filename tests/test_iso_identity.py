@@ -125,6 +125,10 @@ OFFICIAL = [
     ("EndeavourOS_Titan-Nova-2026.08.15_R1.iso", "endeavour", "standard", "2026.08.15 R1"),
     ("EndeavourOS_Endeavour_neo-2024.09.22.iso", "endeavour", "standard", "2024.09.22"),
     ("artix-plasma-openrc-20261104-x86_64.iso", "artix", "plasma-openrc", "20261104"),
+    ("artix-lxqt-openrc-20261102-x86_64.iso", "artix", "lxqt-openrc", "20261102"),
+    ("artix-lxde-openrc-20261102-x86_64.iso", "artix", "lxde-openrc", "20261102"),
+    ("artix-community-gtk-openrc-20261102-x86_64.iso", "artix", "community-gtk-openrc", "20261102"),
+    ("artix-community-qt-openrc-20261104-x86_64.iso", "artix", "community-qt-openrc", "20261104"),
     ("artix-base-runit-20260813-x86_64.iso", "artix_other_init", "base-runit", "20260813"),
     ("void-live-x86_64-20250202-xfce.iso", "void", "xfce", "20250202"),
     ("void-live-x86_64-musl-20250202-base.iso", "void", "musl-base", "20250202"),
@@ -204,6 +208,7 @@ LEFT_ALONE = [
     "netboot.xyz-arm64-3.0.3.iso",                  # published, but not in the catalog
     "shredos-2025.11_31_x86-64_v0.42_20260716_lite.img",  # an edition the catalog does not offer
     "shredos-2025.11_31_i686_v0.42_20260716_lite.img",
+    "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only
     # Official, but the name is the same for every release.
     "netboot.xyz.iso",
     "netboot.xyz.efi",

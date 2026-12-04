@@ -37,7 +37,8 @@ _M3 = "https://mirror3.artixlinux.org"
 
 # Every edition of both entries, in the recipes' FLAVORS order.
 ARTIX_EDITIONS = {
-    "artix": ("plasma-openrc", "xfce-openrc", "base-openrc", "cinnamon-openrc", "mate-openrc"),
+    "artix": ("plasma-openrc", "xfce-openrc", "base-openrc", "cinnamon-openrc", "mate-openrc",
+              "lxqt-openrc", "lxde-openrc", "community-gtk-openrc", "community-qt-openrc"),
     "artix_other_init": ("base-runit",),
 }
 # The newest release differs by init system, so the image of an edition on

@@ -16,7 +16,11 @@ class ArtixRecipe(DistroRecipe):
         FlavorInfo("xfce-openrc", "Xfce Edition (OpenRC)"),
         FlavorInfo("base-openrc", "Base Edition (OpenRC)"),
         FlavorInfo("cinnamon-openrc", "Cinnamon Edition (OpenRC)"),
-        FlavorInfo("mate-openrc", "MATE Edition (OpenRC)")
+        FlavorInfo("mate-openrc", "MATE Edition (OpenRC)"),
+        FlavorInfo("lxqt-openrc", "LXQt Edition (OpenRC)"),
+        FlavorInfo("lxde-openrc", "LXDE Edition (OpenRC)"),
+        FlavorInfo("community-gtk-openrc", "Community GTK (OpenRC)"),
+        FlavorInfo("community-qt-openrc", "Community Qt (OpenRC)"),
     ]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
