@@ -68,10 +68,20 @@ class KDENeonRecipe(DistroRecipe):
     description = "The latest cutting-edge KDE Plasma desktop built on an Ubuntu LTS base."
 
     FLAVORS = [
-        FlavorInfo("user", "User Edition")
+        FlavorInfo("user", "User Edition"),
+        FlavorInfo("mobile", "Mobile Edition"),
     ]
 
+    # The User Edition image of each flavor; "desk" since October 2026,
+    # "desktop" before. Testing and unstable builds are named "neon-testing-"
+    # and "neon-unstable-".
+    IMAGES = {
+        "user": (r"neon-user-desk(?:top)?-(\d{8}-\d{4})\.iso", "user-edition"),
+        "mobile": (r"neon-user-mobile-(\d{8}-\d{4})\.iso", "mobile user-edition"),
+    }
+
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        pattern, label = self.IMAGES.get(flavor_id, self.IMAGES["user"])
         session = self.get_session()
         try:
             r = session.get("https://neon.kde.org/download", timeout=10)
@@ -84,15 +94,14 @@ class KDENeonRecipe(DistroRecipe):
         # ("-current.iso") says nothing a later check could compare.
         found = {}
         for href in hrefs(r.text):
-            # "desk" since October 2026, "desktop" before.
-            m = re.fullmatch(r'neon-user-desk(?:top)?-(\d{8}-\d{4})\.iso', href.split("/")[-1])
+            m = re.fullmatch(pattern, href.split("/")[-1])
             if m:
                 found.setdefault(m.group(1), href)
         if not found:
-            raise ScrapeError(self.name, "neon.kde.org listed no dated user-edition ISO")
+            raise ScrapeError(self.name, f"neon.kde.org listed no dated {label} ISO")
         ver = max(found)
         url, fname = found[ver], found[ver].split("/")[-1]
-        # Beside each image: neon-user-desk-<ver>.sha256sum, no ".iso".
+        # Beside each image: neon-user-<flavor>-<ver>.sha256sum, no ".iso".
         sha256 = published_sha256(session, url[:-len(".iso")] + ".sha256sum", fname, self.name)
         return DownloadInfo(version=ver, url=url, filename=fname, sha256=sha256)
 
