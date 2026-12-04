@@ -146,6 +146,16 @@ def _pika_edition(ed):
     )
 
 
+def _pika_nvidia_edition(ed):
+    return (
+        f"PikaOS-Nest-NVIDIA-{ed}-9.0-amd64-v3-26.05.01-1.iso",
+        f"PikaOS-Lark-NVIDIA-{ed}-10.0-amd64-v3-26.10.02-2.iso",  # "9.0" outranks "10.0" as text
+        f"PikaOS-Nest-{ed}-10.1-amd64-v3-26.11.01-1.iso",
+        f"PikaOS-Lark-NVIDIA-{ed}-10.1-amd64-v3-26.12.01-beta1.iso",
+        f"PikaOS-Nest-NVIDIA-{ed}-9.0-amd64-v3-26.08.20-4.iso",
+    )
+
+
 def _pika(*names):
     return _listing(*(PIKA_ISO + n for n in names))
 
@@ -230,6 +240,10 @@ CASES = {
         *(Case(pages={PIKA: _pika(*_pika_edition(ed))}, flavor=ed.lower(), newest="10.0 (26.10.02)",
                filename=f"PikaOS-Lark-{ed}-10.0-amd64-v3-26.10.02-2.iso", newest_urls=(PIKA,))
           for ed in ("COSMIC", "Niri")),
+        *(Case(pages={PIKA: _pika(*_pika_nvidia_edition(ed))}, flavor=f"nvidia-{ed.lower()}",
+               newest="10.0 (26.10.02)", filename=f"PikaOS-Lark-NVIDIA-{ed}-10.0-amd64-v3-26.10.02-2.iso",
+               newest_urls=(PIKA,))
+          for ed in ("COSMIC", "Hyprland", "Niri")),
     ],
     # The download page names one build per edition; the dates are all six
     # digits, so no pair of them sorts differently as text, and CachyOS

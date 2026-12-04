@@ -214,6 +214,9 @@ class PikaOSRecipe(DistroRecipe):
         FlavorInfo("niri", "Niri"),
         FlavorInfo("nvidia-kde", "KDE Plasma (NVIDIA)"),
         FlavorInfo("nvidia-gnome", "GNOME (NVIDIA)"),
+        FlavorInfo("nvidia-cosmic", "NVIDIA COSMIC"),
+        FlavorInfo("nvidia-hyprland", "NVIDIA Hyprland"),
+        FlavorInfo("nvidia-niri", "NVIDIA Niri"),
     ]
 
     _EDITION = {
@@ -224,6 +227,9 @@ class PikaOSRecipe(DistroRecipe):
         "niri": "Niri",
         "nvidia-kde": "NVIDIA-KDE",
         "nvidia-gnome": "NVIDIA-GNOME",
+        "nvidia-cosmic": "NVIDIA-COSMIC",
+        "nvidia-hyprland": "NVIDIA-Hyprland",
+        "nvidia-niri": "NVIDIA-Niri",
     }
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
