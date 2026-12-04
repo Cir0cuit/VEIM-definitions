@@ -183,6 +183,46 @@ CENTOS_PAGES = {
     CENTOS_9: _links("CentOS-Stream-9-20260929.0-x86_64-dvd1.iso"),
 }
 
+# The Alternative Images SIG's live ISOs. Each edition is rebuilt on its own:
+# MIN's newest is older than the others' and older than Stream 9's MIN. The SIG
+# publishes no pre-release; a "-test" build numbered above stands in for one.
+CENTOS_LIVE_10 = f"{CENTOS}SIGs/10-stream/altimages/images/live/x86_64/"
+CENTOS_LIVE_9 = f"{CENTOS}SIGs/9-stream/altimages/images/live/x86_64/"
+CENTOS_LIVE_LINKS = tuple(f"CentOS-Stream-Image-{name}.iso" for name in (
+    "GNOME-Live.x86_64-10-202604020202",
+    "KDE-Live.x86_64-10-202608080808",
+    "MIN-Live.x86_64-10-202504020202",
+    "GNOME-Live.x86_64-10-202608080808",
+    "MAX-Live.x86_64-10-202612010101-test",
+    "MIN-Live.x86_64-10-202510080808",
+    "GNOME-Live.x86_64-10-202612010101-test",
+    "MAX-Live.x86_64-10-202608080808",
+    "KDE-Live.x86_64-10-202604020202",
+    "MIN-Live.x86_64-10-202612010101-test",
+    "MAX-Live.x86_64-10-202604020202",
+    "KDE-Live.x86_64-10-202612010101-test",
+)) + ("SHA256SUM", "SHA256SUM.asc")
+CENTOS_LIVE_PAGES = {
+    **CENTOS_PAGES,
+    CENTOS_LIVE_10: _links(*CENTOS_LIVE_LINKS),
+    CENTOS_LIVE_10 + "SHA256SUM": "".join(
+        f"{SHA}  CentOS-Stream-Image-{name}.iso\n" for name in (
+            "GNOME-Live.x86_64-10-202604020202", "GNOME-Live.x86_64-10-202608080808",
+            "KDE-Live.x86_64-10-202604020202", "KDE-Live.x86_64-10-202608080808",
+            "MAX-Live.x86_64-10-202604020202", "MAX-Live.x86_64-10-202608080808",
+            "MIN-Live.x86_64-10-202504020202", "MIN-Live.x86_64-10-202510080808")),
+    CENTOS_LIVE_9: _links("CentOS-Stream-Image-MIN-Live.x86_64-9-202608080808.iso"),
+}
+
+
+def _centos_live(flavor, edition, build):
+    newer = f"CentOS-Stream-Image-{edition}-Live.x86_64-10-202611111111.iso"
+    return Case(pages=CENTOS_LIVE_PAGES, flavor=flavor, newest=f"10 ({build})",
+                filename=f"CentOS-Stream-Image-{edition}-Live.x86_64-10-{build}.iso",
+                newest_urls=(CENTOS, CENTOS_LIVE_10),
+                extra={"sha256": SHA,
+                       "newer": ({CENTOS_LIVE_10: _links(*CENTOS_LIVE_LINKS, newer)}, "10 (202611111111)")})
+
 # ------------------------------------------------------------------- XCP-ng
 
 XCP = XCPngRecipe.ROOT
@@ -310,6 +350,10 @@ CASES = {
                     "newer": ({CENTOS_10: _links(*CENTOS_10_LINKS, "CentOS-Stream-10-20261006.0-x86_64-dvd1.iso"),
                                CENTOS_10 + "CentOS-Stream-10-20261006.0-x86_64-dvd1.iso.SHA256SUM": NONE},
                               "10 (20261006.0)")}),
+        _centos_live("gnome-live", "GNOME", "202608080808"),
+        _centos_live("kde-live", "KDE", "202608080808"),
+        _centos_live("max-live", "MAX", "202608080808"),
+        _centos_live("min-live", "MIN", "202510080808"),
     ],
     "xcpng": [
         Case(pages=XCP_PAGES, flavor="standard", newest="8.3.0 (20260806)", filename="xcp-ng-8.3.0-20260806.iso",

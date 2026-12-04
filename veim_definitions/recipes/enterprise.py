@@ -281,18 +281,30 @@ class CentOSStreamRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("dvd", "DVD"),
         FlavorInfo("boot", "Boot"),
+        FlavorInfo("gnome-live", "GNOME Live"),
+        FlavorInfo("kde-live", "KDE Live"),
+        FlavorInfo("max-live", "MAX Live"),
+        FlavorInfo("min-live", "MIN Live"),
     ]
 
+    # The Alternative Images SIG's live ISOs, by the edition their name carries.
+    LIVE = {"gnome-live": "GNOME", "kde-live": "KDE", "max-live": "MAX", "min-live": "MIN"}
+
+    def _newest_stream(self, session) -> int:
+        streams = [int(m) for m in re.findall(r'href="(\d+)-stream/"', session.get(self.ROOT, timeout=20).text)]
+        if not streams:
+            raise ScrapeError(self.name, "the mirror index listed no stream")
+        return max(streams)
+
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        if flavor_id in self.LIVE:
+            return self._live(self.LIVE[flavor_id])
         if flavor_id not in ("dvd", "boot"):
             raise ScrapeError(self.name, f"unknown CentOS Stream image {flavor_id!r}")
         kind = "dvd1" if flavor_id == "dvd" else "boot"
         session = self.get_session()
         try:
-            streams = [int(m) for m in re.findall(r'href="(\d+)-stream/"', session.get(self.ROOT, timeout=20).text)]
-            if not streams:
-                raise ScrapeError(self.name, "the mirror index listed no stream")
-            stream = max(streams)
+            stream = self._newest_stream(session)
             iso_dir = f"{self.ROOT}{stream}-stream/BaseOS/x86_64/iso/"
             listing = session.get(iso_dir, timeout=20)
             listing.raise_for_status()
@@ -309,6 +321,32 @@ class CentOSStreamRecipe(DistroRecipe):
         fname, compose = max(found, key=lambda f: version_key(f[1]))
         return DownloadInfo(version=f"{stream} ({compose})", url=iso_dir + fname, filename=fname,
                             sha256=published_sha256(session, f"{iso_dir}{fname}.SHA256SUM", fname, self.name))
+
+    def _live(self, edition: str) -> DownloadInfo:
+        """The newest live ISO of `edition` for the newest stream. The SIG
+        rebuilds each edition on its own (MIN trailed the others by months),
+        so it is the newest build of that edition, not of the folder."""
+        session = self.get_session()
+        try:
+            stream = self._newest_stream(session)
+            live_dir = f"{self.ROOT}SIGs/{stream}-stream/altimages/images/live/x86_64/"
+            pattern = re.compile(rf'CentOS-Stream-Image-{edition}-Live\.x86_64-{stream}-(\d{{12}})\.iso')
+            found = []
+            for href in _hrefs(session, live_dir):
+                m = pattern.fullmatch(href)
+                if m:
+                    found.append((href, m.group(1)))
+        except ScrapeError:
+            raise
+        except Exception as e:
+            log.warning(f"[CentOS Stream] Scrape error: {e}")
+            raise ScrapeError(self.name, f"could not read the live images on mirror.stream.centos.org ({e})")
+        if not found:
+            raise ScrapeError(self.name, f"no {edition} live image listed for CentOS Stream {stream}")
+
+        fname, build = max(found, key=lambda f: version_key(f[1]))
+        return DownloadInfo(version=f"{stream} ({build})", url=live_dir + fname, filename=fname,
+                            sha256=published_sha256(session, f"{live_dir}SHA256SUM", fname, self.name))
 
 
 class XCPngRecipe(DistroRecipe):

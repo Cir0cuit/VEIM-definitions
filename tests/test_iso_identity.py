@@ -50,6 +50,10 @@ OFFICIAL = [
     ("OracleLinux-R10-U2-x86_64-dvd.iso", "oracle", "dvd", "10.2"),
     ("talos-1.14.1-metal-amd64.iso", "talos", "metal", "1.14.1"),
     ("CentOS-Stream-10-20260914.0-x86_64-dvd1.iso", "centos", "dvd", "10 (20260914.0)"),
+    ("CentOS-Stream-Image-GNOME-Live.x86_64-10-202608080808.iso", "centos", "gnome-live", "10 (202608080808)"),
+    ("CentOS-Stream-Image-KDE-Live.x86_64-10-202604020202.iso", "centos", "kde-live", "10 (202604020202)"),
+    ("CentOS-Stream-Image-MAX-Live.x86_64-10-202608080808.iso", "centos", "max-live", "10 (202608080808)"),
+    ("CentOS-Stream-Image-MIN-Live.x86_64-9-202608080808.iso", "centos", "min-live", "9 (202608080808)"),
     ("xcp-ng-8.3.0-20260806.iso", "xcpng", "standard", "8.3.0 (20260806)"),
     ("xcp-ng-8.3.0-20250606.2-netinstall.iso", "xcpng", "netinstall", "8.3.0 (20250606.2)"),
     ("xcp-ng-8.2.1.iso", "xcpng", "standard", "8.2.1"),          # a series' first image is undated
@@ -213,6 +217,8 @@ LEFT_ALONE = [
     "Zorin-OS-18-Core-Beta-64-bit-r1.iso",          # a beta
     "FreeBSD-15.2-BETA1-amd64-disc1.iso",
     "CentOS-Stream-10-latest-x86_64-dvd1.iso",
+    "CentOS-Stream-Image-GNOME-Live.aarch64-10-202608080808.iso",  # not x86_64
+    "CentOS-Stream-Image-XFCE-Live.x86_64-9-202608080808.iso",     # an edition the catalog does not offer
     "metal-amd64.iso",                              # Talos, under the name that says nothing
     "xcp-ng-8.3.0-rc1.iso",                         # a release candidate
     "supergrub2-classic-2.06s5-beta1-multiarch-CD.iso",

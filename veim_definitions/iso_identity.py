@@ -279,6 +279,9 @@ _RULES: List[_Rule] = [
     _Rule("talos", rf"talos-{V}-metal-amd64\.iso", "metal"),
     _Rule("centos", r"CentOS-Stream-(?P<s>\d+)-(?P<c>\d{8}\.\d+)-x86_64-(?P<f>dvd1|boot)\.iso",
           {"dvd1": "dvd", "boot": "boot"}, version="{s} ({c})"),
+    _Rule("centos", r"CentOS-Stream-Image-(?P<f>GNOME|KDE|MAX|MIN)-Live\.x86_64-(?P<s>\d+)-(?P<c>\d{12})\.iso",
+          {"gnome": "gnome-live", "kde": "kde-live", "max": "max-live", "min": "min-live"},
+          version="{s} ({c})"),
     # A dated refresh or a respin ("8.1.0-2"), and a series' first image, which has no build.
     _Rule("xcpng", r"xcp-ng-(?P<v>\d+\.\d+\.\d+)-(?P<b>\d+(?:\.\d+)?)(?P<n>-netinstall)?\.iso",
           lambda m: "netinstall" if m.group("n") else "standard", version="{v} ({b})"),
