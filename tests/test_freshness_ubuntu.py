@@ -361,16 +361,25 @@ DEV_PAGES = {
     DEV + "devuan_daedalus/installer-iso/": _listing(
         *[f"devuan_daedalus_5.0.1_{a}_{f}.iso" for a in ("amd64", "i386")
           for f in ("netinstall", "server", "desktop")]),
+    # 6.1.9 is still served beside 6.1.10, and sorts above it as text.
     DEV + "devuan_excalibur/installer-iso/": _listing(
-        *[f"devuan_excalibur_6.1.1_amd64_{f}.iso" for f in ("cd2", "desktop", "netinstall", "server")],
+        *[f"devuan_excalibur_{v}_amd64_{f}.iso" for v, f in (
+            ("6.1.9", "cd2"), ("6.1.9", "desktop"), ("6.1.10", "cd2"), ("6.1.10", "desktop"),
+            ("6.1.10", "netinstall"), ("6.1.10", "server"), ("6.1.9", "netinstall"), ("6.1.9", "server"))],
         "SHA256SUMS.txt"),
     DEV + "devuan_excalibur/installer-iso/SHA256SUMS.txt": "".join(
-        f"{h * 64}  devuan_excalibur_6.1.1_amd64_{f}.iso\n" for h, f in (("a", "netinstall"), ("b", "server"))),
-    DEV + "devuan_excalibur/desktop-live/devuan_excalibur_6.1.1_amd64_desktop-live.iso.sha256":
-        f"{'c' * 64}  devuan_excalibur_6.1.1_amd64_desktop-live.iso\n",
-    DEV + "devuan_excalibur/desktop-live/": _listing(
-        "../", "README_desktop-live.txt", "devuan_excalibur_6.1.1_amd64_desktop-live.iso",
-        "devuan_excalibur_6.1.1_amd64_desktop-live.iso.sha256"),
+        f"{h * 64}  devuan_excalibur_{v}_amd64_{f}.iso\n" for h, v, f in (
+            ("a", "6.1.10", "netinstall"), ("b", "6.1.10", "server"), ("d", "6.1.10", "desktop"),
+            ("1", "6.1.9", "netinstall"), ("2", "6.1.9", "server"), ("3", "6.1.9", "desktop"))),
+    **{f"{DEV}devuan_excalibur/{f}/devuan_excalibur_{v}_amd64_{f}.iso.sha256":
+       f"{h * 64}  devuan_excalibur_{v}_amd64_{f}.iso\n"
+       for h, v, f in (("c", "6.1.10", "desktop-live"), ("4", "6.1.9", "desktop-live"),
+                       ("e", "6.1.10", "minimal-live"), ("5", "6.1.9", "minimal-live"))},
+    **{f"{DEV}devuan_excalibur/{f}/": _listing(
+        "../", f"README_{f}.txt",
+        *[n for v in ("6.1.9", "6.1.10") for n in (
+            f"devuan_excalibur_{v}_amd64_{f}.iso", f"devuan_excalibur_{v}_amd64_{f}.iso.sha256")])
+       for f in ("desktop-live", "minimal-live")},
     # Testing: a dated build that is not a release.
     DEV + "devuan_freia/installer-iso/": _listing("devuan_freia_7.0-202610030111_amd64_netinstall.iso"),
 }
@@ -478,13 +487,19 @@ CASES = {
         Case(ANTIX_PAGES, "core", "26.1", "antiX-26.1_x64-core.iso", newest_urls=(ANTIX,)),
     ],
     "devuan": [
-        Case(DEV_PAGES, "netinstall", "6.1.1", "devuan_excalibur_6.1.1_amd64_netinstall.iso",
+        Case(DEV_PAGES, "netinstall", "6.1.10", "devuan_excalibur_6.1.10_amd64_netinstall.iso",
              newest_urls=(DEV, DEV + "devuan_excalibur/installer-iso/",
                           DEV + "devuan_daedalus/installer-iso/", DEV + "devuan_freia/installer-iso/"),
              extra={"sha256": "a" * 64}),
-        Case(DEV_PAGES, "desktop-live", "6.1.1", "devuan_excalibur_6.1.1_amd64_desktop-live.iso",
+        Case(DEV_PAGES, "desktop-live", "6.1.10", "devuan_excalibur_6.1.10_amd64_desktop-live.iso",
              newest_urls=(DEV + "devuan_excalibur/installer-iso/", DEV + "devuan_excalibur/desktop-live/"),
              extra={"sha256": "c" * 64}),
+        Case(DEV_PAGES, "minimal-live", "6.1.10", "devuan_excalibur_6.1.10_amd64_minimal-live.iso",
+             newest_urls=(DEV, DEV + "devuan_excalibur/installer-iso/", DEV + "devuan_excalibur/minimal-live/"),
+             extra={"sha256": "e" * 64}),
+        Case(DEV_PAGES, "desktop", "6.1.10", "devuan_excalibur_6.1.10_amd64_desktop.iso",
+             newest_urls=(DEV, DEV + "devuan_excalibur/installer-iso/"),
+             extra={"sha256": "d" * 64}),
     ],
     "q4os": [
         Case(Q4_PAGES, "plasma", "6.10", "q4os-6.10-x64.r10.iso", newest_urls=(Q4,)),

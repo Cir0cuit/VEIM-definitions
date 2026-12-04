@@ -120,7 +120,13 @@ class DevuanRecipe(DistroRecipe):
         FlavorInfo("desktop-live", "Desktop Live"),
         FlavorInfo("netinstall", "Net Install"),
         FlavorInfo("server", "Server"),
+        FlavorInfo("minimal-live", "Minimal Live"),
+        FlavorInfo("desktop", "Desktop (offline installer)"),
     ]
+
+    # The live images each have a folder of their own, with a .sha256 beside
+    # the image; the installers share installer-iso/ and its SHA256SUMS.txt.
+    _LIVE = ("desktop-live", "minimal-live")
 
     def _current_release(self, session):
         """(codename, version) for the newest release that actually has ISOs.
@@ -162,17 +168,13 @@ class DevuanRecipe(DistroRecipe):
             if current:
                 codename, ver = current
                 fname = f"{codename}_{ver}_amd64_{flavor_id}.iso"
-                for directory in ("installer-iso", "desktop-live"):
-                    listing = session.get(
-                        f"https://files.devuan.org/{codename}/{directory}/", timeout=20)
-                    if listing.status_code == 404:
-                        continue
+                live = flavor_id in self._LIVE
+                folder = f"https://files.devuan.org/{codename}/{flavor_id if live else 'installer-iso'}/"
+                listing = session.get(folder, timeout=20)
+                if listing.status_code != 404:
                     listing.raise_for_status()
                     if fname in hrefs(listing.text):
-                        folder = f"https://files.devuan.org/{codename}/{directory}/"
-                        # installer-iso/ has one list for all its images;
-                        # desktop-live/ has a .sha256 beside the image.
-                        sums = "SHA256SUMS.txt" if directory == "installer-iso" else fname + ".sha256"
+                        sums = fname + ".sha256" if live else "SHA256SUMS.txt"
                         return DownloadInfo(version=ver, url=folder + fname, filename=fname,
                                             sha256=published_sha256(session, folder + sums, fname, self.name))
         except Exception as e:

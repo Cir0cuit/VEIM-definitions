@@ -187,8 +187,9 @@ _RULES: List[_Rule] = [
 
     _Rule("mxlinux", rf"MX-{V}_(?P<f>Xfce_ahs|Xfce|KDE|fluxbox)_x64\.iso",
           {"xfce": "xfce", "xfce_ahs": "xfce-ahs", "kde": "kde", "fluxbox": "fluxbox"}),
-    _Rule("devuan", rf"devuan_[a-z]+_{V}_amd64_(?P<f>desktop-live|netinstall|server)\.iso",
-          _same("desktop-live", "netinstall", "server")),
+    _Rule("devuan", rf"devuan_[a-z]+_{V}_amd64_"
+          r"(?P<f>desktop-live|netinstall|server|minimal-live|desktop)\.iso",
+          _same("desktop-live", "netinstall", "server", "minimal-live", "desktop")),
     _Rule("slackware", rf"slackware64-{V}-install-dvd\.iso", "install-dvd"),
 
     _Rule("arch", r"archlinux-(?P<v>\d{4}\.\d{2}\.\d{2})-x86_64\.iso", "standard"),
