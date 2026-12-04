@@ -170,6 +170,10 @@ _RULES: List[_Rule] = [
           _same("dvd", "minimal", "boot")),
     _Rule("almalinux", r"AlmaLinux-(?P<v>\d+\.\d+)-x86_64-(?P<f>dvd|minimal|boot)\.iso",
           _same("dvd", "minimal", "boot")),
+    _Rule("almalinux", r"AlmaLinux-(?P<v>\d+\.\d+)-x86_64_v2-(?P<f>dvd|minimal|boot)\.iso",
+          {"dvd": "dvd-v2", "minimal": "minimal-v2", "boot": "boot-v2"}),
+    _Rule("almalinux", r"AlmaLinux-(?P<v>\d+\.\d+)-x86_64-Live-(?P<f>GNOME|KDE)\.iso",
+          {"gnome": "live-gnome", "kde": "live-kde"}),
     # The date is the build, and the only part a point release changes.
     _Rule("elementary", rf"elementaryos-{V}-stable-amd64\.(?P<d>\d+)\.iso", "stable",
           version="{v} ({d})"),

@@ -348,12 +348,33 @@ class AlmaLinuxRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("minimal", "Minimal Install"),
         FlavorInfo("dvd", "Full DVD"),
-        FlavorInfo("boot", "Boot (Net Install)")
+        FlavorInfo("boot", "Boot (Net Install)"),
+        FlavorInfo("live-gnome", "Live GNOME"),
+        FlavorInfo("live-kde", "Live KDE"),
+        FlavorInfo("dvd-v2", "DVD (x86_64_v2)"),
+        FlavorInfo("minimal-v2", "Minimal (x86_64_v2)"),
+        FlavorInfo("boot-v2", "Boot (x86_64_v2)"),
     ]
 
     ROOT = "https://repo.almalinux.org/almalinux/"
 
+    # flavor id -> (directory under the major, what follows the version in
+    # the image's name). The x86_64_v2 builds are for CPUs without x86-64-v3.
+    IMAGES = {
+        "minimal": ("isos/x86_64/", "x86_64-minimal"),
+        "dvd": ("isos/x86_64/", "x86_64-dvd"),
+        "boot": ("isos/x86_64/", "x86_64-boot"),
+        "live-gnome": ("live/x86_64/", "x86_64-Live-GNOME"),
+        "live-kde": ("live/x86_64/", "x86_64-Live-KDE"),
+        "dvd-v2": ("isos/x86_64_v2/", "x86_64_v2-dvd"),
+        "minimal-v2": ("isos/x86_64_v2/", "x86_64_v2-minimal"),
+        "boot-v2": ("isos/x86_64_v2/", "x86_64_v2-boot"),
+    }
+
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        if flavor_id not in self.IMAGES:
+            raise ScrapeError(self.name, f"unknown flavor {flavor_id}")
+        subdir, suffix = self.IMAGES[flavor_id]
         session = self.get_session()
         # The repo root lists every series (8, 9, 10, plus point releases);
         # discover the newest major rather than pinning one.
@@ -371,7 +392,7 @@ class AlmaLinuxRecipe(DistroRecipe):
         # Only the newest major: when its images are not up yet, an older
         # major's point release is not the current one.
         major = max(majors)
-        iso_dir = f"{self.ROOT}{major}/isos/x86_64/"
+        iso_dir = f"{self.ROOT}{major}/{subdir}"
         try:
             listing = session.get(iso_dir, timeout=15)
             listing.raise_for_status()
@@ -382,8 +403,9 @@ class AlmaLinuxRecipe(DistroRecipe):
         # The point release by name, never the "-latest-" alias beside it:
         # that name and "10-latest" stay the same through every point release,
         # so an image downloaded at 10.2 would read as up to date for good.
-        found = re.findall(rf'(AlmaLinux-({major}\.\d+)-x86_64-{flavor_id}\.iso)', listing.text)
+        found = re.findall(rf'(AlmaLinux-({major}\.\d+)-{re.escape(suffix)}\.iso)', listing.text)
         if not found:
             raise ScrapeError(self.name, f"no AlmaLinux {major} {flavor_id} image listed")
         fname, ver = max(found, key=lambda pair: version_key(pair[1]))
-        return DownloadInfo(version=ver, url=iso_dir + fname, filename=fname)
+        sha256 = published_sha256(session, iso_dir + "CHECKSUM", fname, self.name)
+        return DownloadInfo(version=ver, url=iso_dir + fname, filename=fname, sha256=sha256)

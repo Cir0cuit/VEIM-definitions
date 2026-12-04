@@ -111,6 +111,11 @@ OFFICIAL = [
     ("Rocky-10.2-x86_64-dvd1.iso", "rocky", "dvd", "10.2"),
     ("Rocky-10.2-x86_64-boot.iso", "rocky", "boot", "10.2"),
     ("AlmaLinux-10.2-x86_64-minimal.iso", "almalinux", "minimal", "10.2"),
+    ("AlmaLinux-10.3-x86_64-Live-GNOME.iso", "almalinux", "live-gnome", "10.3"),
+    ("AlmaLinux-10.3-x86_64-Live-KDE.iso", "almalinux", "live-kde", "10.3"),
+    ("AlmaLinux-10.3-x86_64_v2-dvd.iso", "almalinux", "dvd-v2", "10.3"),
+    ("AlmaLinux-10.3-x86_64_v2-minimal.iso", "almalinux", "minimal-v2", "10.3"),
+    ("AlmaLinux-10.3-x86_64_v2-boot.iso", "almalinux", "boot-v2", "10.3"),
     ("pop-os_24.04_amd64_intel_20.iso", "popos", "intel", "24.04 (Build 20)"),
     ("pop-os_24.04_amd64_generic_28.iso", "popos", "intel", "24.04 (Build 28)"),
     ("elementaryos-8.1-stable-amd64.20260219.iso", "elementary", "stable", "8.1 (20260219)"),
@@ -238,6 +243,8 @@ LEFT_ALONE = [
     "latest-nixos-minimal-x86_64-linux.iso",
     "Rocky-10-latest-x86_64-dvd.iso",
     "AlmaLinux-10-latest-x86_64-boot.iso",
+    "AlmaLinux-10-latest-x86_64-Live-GNOME.iso",
+    "AlmaLinux-10-latest-x86_64_v2-dvd.iso",
     "Leap-16.0-offline-installer-x86_64.install.iso",
 ]
 

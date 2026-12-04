@@ -247,6 +247,47 @@ ALMA_10_LINKS = (
     "AlmaLinux-10.2-x86_64-minimal.iso",
 )
 ALMA_9_PAGE = _links("AlmaLinux-9.6-x86_64-minimal.iso", "AlmaLinux-9-latest-x86_64-minimal.iso")
+ALMA_10_SUM = "a1" * 32
+ALMA_10_SUMS = (f"SHA256 (AlmaLinux-10.9-x86_64-minimal.iso) = {'0a' * 32}\n"
+                f"SHA256 (AlmaLinux-10.10-x86_64-minimal.iso) = {ALMA_10_SUM}\n"
+                f"SHA256 (AlmaLinux-10-latest-x86_64-minimal.iso) = {ALMA_10_SUM}\n")
+
+# The live images, one directory over; GNOME-Mini only shares GNOME's name.
+ALMA_LIVE = f"{ALMA}10/live/x86_64/"
+ALMA_9_LIVE = f"{ALMA}9/live/x86_64/"
+ALMA_LIVE_LINKS = (
+    "AlmaLinux-10.9-x86_64-Live-GNOME.iso",
+    "AlmaLinux-10.9-x86_64-Live-KDE.iso",
+    "AlmaLinux-10.10-x86_64-Live-KDE.iso",
+    "AlmaLinux-10.10-x86_64-Live-GNOME.iso",
+    "AlmaLinux-10.11-beta-1-x86_64-Live-GNOME.iso",
+    "AlmaLinux-10.11-beta-1-x86_64-Live-KDE.iso",
+    "AlmaLinux-10-latest-x86_64-Live-GNOME.iso",
+    "AlmaLinux-10-latest-x86_64-Live-KDE.iso",
+    "AlmaLinux-10.11-x86_64-Live-GNOME-Mini.iso",
+    "AlmaLinux-10.2-x86_64-Live-GNOME.iso",
+    "AlmaLinux-10.2-x86_64-Live-KDE.iso",
+    "CHECKSUM",
+)
+ALMA_GNOME_SUM, ALMA_KDE_SUM = "b2" * 32, "c3" * 32
+ALMA_LIVE_SUMS = (f"{'0b' * 32}  AlmaLinux-10.9-x86_64-Live-GNOME.iso\n"
+                  f"{ALMA_GNOME_SUM}  AlmaLinux-10.10-x86_64-Live-GNOME.iso\n"
+                  f"{ALMA_KDE_SUM}  AlmaLinux-10.10-x86_64-Live-KDE.iso\n"
+                  f"{ALMA_GNOME_SUM}  AlmaLinux-10-latest-x86_64-Live-GNOME.iso\n")
+ALMA_9_LIVE_PAGE = _links("AlmaLinux-9.6-x86_64-Live-GNOME.iso", "AlmaLinux-9.6-x86_64-Live-KDE.iso")
+ALMA_LIVE_PAGES = {ALMA: ALMA_ROOT_PAGE, ALMA_LIVE: _links(*ALMA_LIVE_LINKS),
+                   ALMA_LIVE + "CHECKSUM": ALMA_LIVE_SUMS, ALMA_9_LIVE: ALMA_9_LIVE_PAGE}
+
+# The x86_64_v2 builds, for CPUs without x86-64-v3.
+ALMA_V2 = f"{ALMA}10/isos/x86_64_v2/"
+ALMA_V2_LINKS = tuple(
+    f"AlmaLinux-{v}-x86_64_v2-{f}.iso"
+    for v in ("10.9", "10.10", "10.11-beta-1", "10-latest", "10.2") for f in ("dvd", "minimal", "boot"))
+ALMA_V2_SUMS = {f: (f"SHA256 (AlmaLinux-10.9-x86_64_v2-{f}.iso) = {'0c' * 32}\n"
+                    f"SHA256 (AlmaLinux-10.10-x86_64_v2-{f}.iso) = {h * 32}\n")
+                for f, h in (("dvd", "d4"), ("minimal", "e5"), ("boot", "f6"))}
+ALMA_V2_PAGES = {ALMA: ALMA_ROOT_PAGE, ALMA_V2: _links(*ALMA_V2_LINKS),
+                 ALMA_V2 + "CHECKSUM": "".join(ALMA_V2_SUMS.values()), ALMA_9: ALMA_9_PAGE}
 
 
 CASES = {
@@ -307,10 +348,23 @@ CASES = {
              newest_urls=(HACKEROS_OFFICIAL,)),
     ],
     "almalinux": [
-        Case(pages={ALMA: ALMA_ROOT_PAGE, ALMA_10: _links(*ALMA_10_LINKS), ALMA_9: ALMA_9_PAGE},
+        Case(pages={ALMA: ALMA_ROOT_PAGE, ALMA_10: _links(*ALMA_10_LINKS), ALMA_10 + "CHECKSUM": ALMA_10_SUMS,
+                    ALMA_9: ALMA_9_PAGE},
              flavor="minimal", newest="10.10", filename="AlmaLinux-10.10-x86_64-minimal.iso",
              newest_urls=(ALMA, ALMA_10),
-             extra={"newer": ({ALMA_10: _links(*ALMA_10_LINKS, "AlmaLinux-10.11-x86_64-minimal.iso")}, "10.11")}),
+             extra={"sha256": ALMA_10_SUM,
+                    "newer": ({ALMA_10: _links(*ALMA_10_LINKS, "AlmaLinux-10.11-x86_64-minimal.iso")}, "10.11")}),
+        *[Case(pages=ALMA_LIVE_PAGES, flavor=f"live-{d.lower()}", newest="10.10",
+               filename=f"AlmaLinux-10.10-x86_64-Live-{d}.iso", newest_urls=(ALMA, ALMA_LIVE),
+               extra={"sha256": h,
+                      "newer": ({ALMA_LIVE: _links(*ALMA_LIVE_LINKS, f"AlmaLinux-10.11-x86_64-Live-{d}.iso")},
+                                "10.11")})
+          for d, h in (("GNOME", ALMA_GNOME_SUM), ("KDE", ALMA_KDE_SUM))],
+        *[Case(pages=ALMA_V2_PAGES, flavor=f"{f}-v2", newest="10.10",
+               filename=f"AlmaLinux-10.10-x86_64_v2-{f}.iso", newest_urls=(ALMA, ALMA_V2),
+               extra={"sha256": h * 32,
+                      "newer": ({ALMA_V2: _links(*ALMA_V2_LINKS, f"AlmaLinux-10.11-x86_64_v2-{f}.iso")}, "10.11")})
+          for f, h in (("dvd", "d4"), ("minimal", "e5"), ("boot", "f6"))],
     ],
 }
 
