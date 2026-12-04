@@ -29,10 +29,21 @@ class RockyLinuxRecipe(DistroRecipe):
         FlavorInfo("dvd", "DVD"),
         FlavorInfo("minimal", "Minimal"),
         FlavorInfo("boot", "Boot"),
+        FlavorInfo("workstation", "Live Workstation"),
+        FlavorInfo("workstation-lite", "Live Workstation Lite"),
+        FlavorInfo("kde", "Live KDE"),
     ]
 
+    # flavor -> the desktop in a live image's name. Live images have a tree
+    # of their own, and name the desktop before the architecture.
+    LIVE = {"workstation": "Workstation", "workstation-lite": "Workstation-Lite", "kde": "KDE"}
+
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in ("dvd", "minimal", "boot"):
+        if flavor_id in ("dvd", "minimal", "boot"):
+            tree, tail = "isos", rf"x86_64-{flavor_id}\d?"
+        elif flavor_id in self.LIVE:
+            tree, tail = "live", rf"{self.LIVE[flavor_id]}-x86_64"
+        else:
             raise ScrapeError(self.name, f"unknown Rocky image {flavor_id!r}")
 
         session = self.get_session()
@@ -48,16 +59,16 @@ class RockyLinuxRecipe(DistroRecipe):
             # Only the newest major: when its images cannot be listed, an
             # older major's point release is not the current one.
             major = max(majors)
-            iso_dir = f"{self.ROOT}{major}/isos/x86_64/"
+            iso_dir = f"{self.ROOT}{major}/{tree}/x86_64/"
             listing = session.get(iso_dir, timeout=20)
             listing.raise_for_status()
             # The point release by name ("Rocky-10.2-..."), never the
             # "Rocky-10-latest-..." alias beside it: that name and the bare
             # "10" stay the same through 10.3 and 10.4, so an image
             # downloaded at 10.2 would read as up to date for good. The
-            # DVD alone is numbered ("dvd1").
-            found = re.findall(
-                rf'(Rocky-({major}\.\d+)-x86_64-{flavor_id}\d?\.iso)', listing.text)
+            # DVD alone is numbered ("dvd1"). A live image's dated build
+            # ("Rocky-10.3-KDE-x86_64-20261112.0.iso") is the same image.
+            found = re.findall(rf'(Rocky-({major}\.\d+)-{tail}\.iso)', listing.text)
             if not found:
                 raise ScrapeError(self.name, f"no Rocky Linux {major} {flavor_id} image listed")
             fname, ver = max(found, key=lambda pair: version_key(pair[1]))

@@ -48,6 +48,18 @@ ROCKY_10_LINKS = (
     "Rocky-10.2-x86_64-dvd1.iso",
     "Rocky-10.10-x86_64-boot.iso",
 )
+ROCKY_10_LIVE = f"{ROCKY}10/live/x86_64/"
+ROCKY_DESKTOPS = ("Workstation", "Workstation-Lite", "KDE")
+# The dated build is the same image as the undated name beside it.
+ROCKY_LIVE_LINKS = tuple(
+    name for d in ROCKY_DESKTOPS for name in (
+        f"Rocky-10.9-{d}-x86_64.iso",
+        f"Rocky-10.10-{d}-x86_64.iso",
+        f"Rocky-10.11-beta-{d}-x86_64.iso",
+        f"Rocky-10-{d}-x86_64-latest.iso",
+        f"Rocky-10.10-{d}-x86_64-20261112.0.iso",
+        f"Rocky-10.2-{d}-x86_64.iso",
+    ))
 ROCKY_PAGES = {
     ROCKY: ROCKY_ROOT,
     ROCKY_10: _links(*ROCKY_10_LINKS),
@@ -55,6 +67,11 @@ ROCKY_PAGES = {
         "# Rocky-10.10-x86_64-dvd1.iso: 10226171904 bytes\n"
         f"SHA256 (Rocky-10.10-x86_64-dvd1.iso) = {SHA}\n",
     ROCKY_9: _links("Rocky-9.8-x86_64-dvd1.iso"),
+    ROCKY_10_LIVE: _links(*ROCKY_LIVE_LINKS),
+    **{ROCKY_10_LIVE + f"Rocky-10.10-{d}-x86_64.iso.CHECKSUM":
+       f"# Rocky-10.10-{d}-x86_64.iso: 1724100608 bytes\n"
+       f"SHA256 (Rocky-10.10-{d}-x86_64.iso) = {SHA}\n" for d in ROCKY_DESKTOPS},
+    f"{ROCKY}9/live/x86_64/": _links("Rocky-9.8-Workstation-x86_64.iso", "Rocky-9.8-KDE-x86_64.iso"),
 }
 
 # ------------------------------------------------------------------ Proxmox
@@ -329,6 +346,17 @@ CASES = {
              extra={"sha256": SHA,
                     "newer": ({ROCKY_10: _links(*ROCKY_10_LINKS, "Rocky-10.11-x86_64-dvd1.iso"),
                                ROCKY_10 + "Rocky-10.11-x86_64-dvd1.iso.CHECKSUM": NONE}, "10.11")}),
+        Case(pages=ROCKY_PAGES, flavor="workstation", newest="10.10",
+             filename="Rocky-10.10-Workstation-x86_64.iso", newest_urls=(ROCKY, ROCKY_10_LIVE),
+             extra={"sha256": SHA,
+                    "newer": ({ROCKY_10_LIVE: _links(*ROCKY_LIVE_LINKS, "Rocky-10.11-Workstation-x86_64.iso"),
+                               ROCKY_10_LIVE + "Rocky-10.11-Workstation-x86_64.iso.CHECKSUM": NONE}, "10.11")}),
+        Case(pages=ROCKY_PAGES, flavor="workstation-lite", newest="10.10",
+             filename="Rocky-10.10-Workstation-Lite-x86_64.iso", newest_urls=(ROCKY, ROCKY_10_LIVE),
+             extra={"sha256": SHA}),
+        Case(pages=ROCKY_PAGES, flavor="kde", newest="10.10",
+             filename="Rocky-10.10-KDE-x86_64.iso", newest_urls=(ROCKY, ROCKY_10_LIVE),
+             extra={"sha256": SHA}),
     ],
     "proxmox": [
         Case(pages=PVE_PAGES, flavor="installer", newest="9.10-1", filename="proxmox-ve_9.10-1.iso",
@@ -490,13 +518,16 @@ def test_iso_identity_reads_the_filename_back(key, case):
 
 # ------------------------------------------------------------- refusals
 
-@pytest.mark.parametrize("new_major", [NONE, _links("CHECKSUM", "Rocky-11-latest-x86_64-dvd.iso")],
+@pytest.mark.parametrize("flavor", ["dvd", "kde"])
+@pytest.mark.parametrize("new_major", [NONE, _links("CHECKSUM", "Rocky-11-latest-x86_64-dvd.iso",
+                                                    "Rocky-11-KDE-x86_64-latest.iso")],
                          ids=["404", "no-image"])
-def test_rocky_does_not_fall_back_to_an_older_major(monkeypatch, new_major):
-    pages = {**ROCKY_PAGES, ROCKY: _dirs("9", "10", "11"), f"{ROCKY}11/isos/x86_64/": new_major}
+def test_rocky_does_not_fall_back_to_an_older_major(monkeypatch, new_major, flavor):
+    pages = {**ROCKY_PAGES, ROCKY: _dirs("9", "10", "11"),
+             f"{ROCKY}11/isos/x86_64/": new_major, f"{ROCKY}11/live/x86_64/": new_major}
     recipe, _ = use(monkeypatch, RockyLinuxRecipe(), pages)
     with pytest.raises(ScrapeError) as err:
-        recipe.fetch_download_info("dvd")
+        recipe.fetch_download_info(flavor)
     assert "rockylinux" in err.value.reason or "Rocky Linux 11" in err.value.reason
 
 

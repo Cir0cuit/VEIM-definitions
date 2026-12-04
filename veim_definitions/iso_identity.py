@@ -173,6 +173,8 @@ _RULES: List[_Rule] = [
     # The DVD alone is numbered ("dvd1").
     _Rule("rocky", r"Rocky-(?P<v>\d+\.\d+)-x86_64-(?P<f>dvd|minimal|boot)\d?\.iso",
           _same("dvd", "minimal", "boot")),
+    _Rule("rocky", r"Rocky-(?P<v>\d+\.\d+)-(?P<f>Workstation|Workstation-Lite|KDE)-x86_64\.iso",
+          _same("workstation", "workstation-lite", "kde")),
     _Rule("almalinux", r"AlmaLinux-(?P<v>\d+\.\d+)-x86_64-(?P<f>dvd|minimal|boot)\.iso",
           _same("dvd", "minimal", "boot")),
     _Rule("almalinux", r"AlmaLinux-(?P<v>\d+\.\d+)-x86_64_v2-(?P<f>dvd|minimal|boot)\.iso",
