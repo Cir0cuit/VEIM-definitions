@@ -269,6 +269,22 @@ def _euler_iso(release, *extra):
     return _links(*names, *(f"{n}.sha256sum" for n in names), f"openEuler-{release}-x86_64.rpmlist", *extra)
 
 
+def _euler_edge(release):
+    name = f"openEuler-{release}-edge-x86_64-dvd.iso"
+    return _links(name, f"{name}.sha256sum", f"openEuler-{release}-edge-x86_64.rpmlist")
+
+
+def _euler_embedded(*stamps):
+    """The generic x86-64 folder: the image, a rootfs and a live rootfs per build."""
+    names = ["bzImage", "openeuler-glibc-x86_64-openeuler-image-x86_64-generic-x86-64-toolchain-latest.sh"]
+    for stamp in stamps:
+        names += [f"openeuler-image-generic-x86-64-{stamp}.iso",
+                  f"openeuler-image-generic-x86-64-{stamp}.rootfs.cpio.gz",
+                  f"openeuler-image-live-generic-x86-64-{stamp}.rootfs.cpio.gz"]
+    names.insert(3, f"openeuler-image-generic-x86-64-{stamps[-1]}.iso.sha256sum")
+    return _links(*names, "vmlinux")
+
+
 EULER_PAGES = {
     EULER: _dirs("openEuler-22.03-LTS-SP4", "openEuler-22.03-LTS-64kb", "openEuler-24.03-LTS",
                  "openEuler-24.03-LTS-SP9", "openEuler-25.09", "openEuler-24.03-LTS-SP10",
@@ -281,10 +297,26 @@ EULER_PAGES = {
     EULER + "openEuler-24.03-LTS-SP10/ISO/x86_64/openEuler-24.03-LTS-SP10-x86_64-dvd.iso.sha256sum":
         f"{SHA}  openEuler-24.03-LTS-SP10-x86_64-dvd.iso\n",
     EULER + "openEuler-24.03-LTS-SP9/ISO/x86_64/": _euler_iso("24.03-LTS-SP9"),
-    EULER + "openEuler-26.09/ISO/x86_64/": _euler_iso("26.09", "openEuler-26.09-DevStation-x86_64-dvd.iso"),
+    EULER + "openEuler-26.09/ISO/x86_64/": _euler_iso(
+        "26.09", "openEuler-26.09-DevStation-x86_64-dvd.iso", "openEuler-26.09-DevStation-x86_64-dvd.iso.sha256sum",
+        "openEuler-26.09-DevStation-everything-x86_64-dvd.iso"),
     EULER + "openEuler-26.09/ISO/x86_64/openEuler-26.09-netinst-x86_64-dvd.iso.sha256sum":
         f"{SHA}  openEuler-26.09-netinst-x86_64-dvd.iso\n",
-    EULER + "openEuler-25.09/ISO/x86_64/": _euler_iso("25.09"),
+    EULER + "openEuler-26.09/ISO/x86_64/openEuler-26.09-DevStation-x86_64-dvd.iso.sha256sum":
+        f"{SHA}  openEuler-26.09-DevStation-x86_64-dvd.iso\n",
+    EULER + "openEuler-25.09/ISO/x86_64/": _euler_iso("25.09", "openEuler-25.09-DevStation-x86_64-dvd.iso"),
+    # Edge follows the LTS line.
+    EULER + "openEuler-26.03-LTS/edge_img/x86_64/": NONE,
+    EULER + "openEuler-24.03-LTS-SP10/edge_img/x86_64/": _euler_edge("24.03-LTS-SP10"),
+    EULER + "openEuler-24.03-LTS-SP10/edge_img/x86_64/openEuler-24.03-LTS-SP10-edge-x86_64-dvd.iso.sha256sum":
+        f"{SHA}  openEuler-24.03-LTS-SP10-edge-x86_64-dvd.iso\n",
+    EULER + "openEuler-24.03-LTS-SP9/edge_img/x86_64/": _euler_edge("24.03-LTS-SP9"),
+    # Embedded: named by build time, a rebuild beside the first.
+    EULER + "openEuler-27.03/embedded_img/x86-64/x86-64/": NONE,
+    EULER + "openEuler-26.09/embedded_img/x86-64/x86-64/": _euler_embedded("20260915083012", "20260929034257"),
+    EULER + "openEuler-26.09/embedded_img/x86-64/x86-64/openeuler-image-generic-x86-64-20260929034257.iso.sha256sum":
+        f"{SHA} openeuler-image-generic-x86-64-20260929034257.iso\n",
+    EULER + "openEuler-25.09/embedded_img/x86-64/x86-64/": _euler_embedded("20250926101500"),
 }
 
 
@@ -379,6 +411,30 @@ CASES = {
              filename="openEuler-26.09-netinst-x86_64-dvd.iso",
              newest_urls=(EULER, EULER + "openEuler-27.03/ISO/x86_64/", EULER + "openEuler-26.09/ISO/x86_64/"),
              extra={"sha256": SHA}),
+        Case(pages=EULER_PAGES, flavor="devstation", newest="26.09",
+             filename="openEuler-26.09-DevStation-x86_64-dvd.iso",
+             newest_urls=(EULER, EULER + "openEuler-27.03/ISO/x86_64/", EULER + "openEuler-26.09/ISO/x86_64/"),
+             extra={"sha256": SHA,
+                    "newer": ({EULER + "openEuler-27.03/ISO/x86_64/": _euler_iso(
+                                   "27.03", "openEuler-27.03-DevStation-x86_64-dvd.iso"),
+                               EULER + "openEuler-27.03/ISO/x86_64/openEuler-27.03-DevStation-x86_64-dvd.iso.sha256sum":
+                                   NONE}, "27.03")}),
+        Case(pages=EULER_PAGES, flavor="edge", newest="24.03-LTS-SP10",
+             filename="openEuler-24.03-LTS-SP10-edge-x86_64-dvd.iso",
+             newest_urls=(EULER, EULER + "openEuler-26.03-LTS/edge_img/x86_64/",
+                          EULER + "openEuler-24.03-LTS-SP10/edge_img/x86_64/"),
+             extra={"sha256": SHA,
+                    "newer": ({EULER + "openEuler-26.03-LTS/edge_img/x86_64/": _euler_edge("26.03-LTS"),
+                               EULER + "openEuler-26.03-LTS/edge_img/x86_64/openEuler-26.03-LTS-edge-x86_64-dvd.iso"
+                                       ".sha256sum": NONE}, "26.03-LTS")}),
+        Case(pages=EULER_PAGES, flavor="embedded", newest="26.09 (20260929034257)",
+             filename="openEuler-26.09-embedded-generic-x86-64-20260929034257.iso",
+             newest_urls=(EULER, EULER + "openEuler-27.03/embedded_img/x86-64/x86-64/",
+                          EULER + "openEuler-26.09/embedded_img/x86-64/x86-64/"),
+             extra={"sha256": SHA,
+                    "newer": ({EULER + "openEuler-27.03/embedded_img/x86-64/x86-64/":
+                                   _links("openeuler-image-generic-x86-64-20270330120000.iso")},
+                              "27.03 (20270330120000)")}),
     ],
 }
 
@@ -472,3 +528,13 @@ def test_openeuler_refuses_a_newer_release_it_cannot_read(monkeypatch):
     with pytest.raises(ScrapeError) as err:
         recipe.fetch_download_info("lts")
     assert "26.03-LTS" in err.value.reason
+
+
+@pytest.mark.parametrize("flavor,url,listing", [
+    ("edge", "openEuler-26.03-LTS/edge_img/x86_64/", _links("openEuler-26.03-LTS-edge-x86_64-server.iso")),
+    ("embedded", "openEuler-27.03/embedded_img/x86-64/x86-64/", _links("openeuler-image-x86-64-20270330120000.iso")),
+], ids=["edge", "embedded"])
+def test_openeuler_refuses_a_newer_image_it_cannot_read(monkeypatch, flavor, url, listing):
+    recipe, _ = use(monkeypatch, OpenEulerRecipe(), {**EULER_PAGES, EULER + url: listing})
+    with pytest.raises(ScrapeError):
+        recipe.fetch_download_info(flavor)

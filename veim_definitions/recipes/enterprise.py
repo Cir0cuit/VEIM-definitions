@@ -405,7 +405,7 @@ class OpenEulerRecipe(DistroRecipe):
     key = "openeuler"
     name = "openEuler"
     description = ("Enterprise server distribution from the OpenAtom Foundation, with LTS and "
-                   "six-monthly innovation releases.")
+                   "six-monthly innovation releases; the Embedded image starts in UEFI mode only.")
 
     ROOT = "https://repo.openeuler.org/"
 
@@ -414,7 +414,27 @@ class OpenEulerRecipe(DistroRecipe):
         FlavorInfo("lts-netinst", "LTS (Net Install)"),
         FlavorInfo("innovation", "Innovation (DVD)"),
         FlavorInfo("innovation-netinst", "Innovation (Net Install)"),
+        FlavorInfo("devstation", "DevStation"),
+        FlavorInfo("edge", "Edge (LTS)"),
+        FlavorInfo("embedded", "Embedded (UEFI)"),  # its only boot loader is EFI/BOOT/BOOTX64.EFI
     ]
+
+    # flavor -> (from the LTS line, folder in the release, name after "openEuler-<release>").
+    # DevStation moved into ISO/ with 26.09, which is also the first release
+    # with a generic x86-64 Embedded image. Innovation releases build Edge for
+    # x86_64 only now and then (25.09 did, 26.09 did not), so it follows the LTS.
+    IMAGES = {
+        "lts": (True, "ISO/x86_64/", "-x86_64-dvd.iso"),
+        "lts-netinst": (True, "ISO/x86_64/", "-netinst-x86_64-dvd.iso"),
+        "innovation": (False, "ISO/x86_64/", "-x86_64-dvd.iso"),
+        "innovation-netinst": (False, "ISO/x86_64/", "-netinst-x86_64-dvd.iso"),
+        "devstation": (False, "ISO/x86_64/", "-DevStation-x86_64-dvd.iso"),
+        "edge": (True, "edge_img/x86_64/", "-edge-x86_64-dvd.iso"),
+        "embedded": (False, "embedded_img/x86-64/x86-64/", None),
+    }
+    # Named by build time only ("openeuler-image-generic-x86-64-20260929034257.iso"),
+    # and the same in every embedded_img variant folder, so it is renamed.
+    EMBEDDED = re.compile(r'openeuler-image-generic-x86-64-(\d{14})\.iso')
 
     @staticmethod
     def _rank(release: str) -> tuple:
@@ -424,10 +444,9 @@ class OpenEulerRecipe(DistroRecipe):
         return numbers + (int(sp.group(1)) if sp else 0,)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in ("lts", "lts-netinst", "innovation", "innovation-netinst"):
+        if flavor_id not in self.IMAGES:
             raise ScrapeError(self.name, f"unknown openEuler image {flavor_id!r}")
-        want_lts = flavor_id.startswith("lts")
-        part = "-netinst" if flavor_id.endswith("netinst") else ""
+        want_lts, folder, suffix = self.IMAGES[flavor_id]
         session = self.get_session()
         try:
             releases = {h.strip("/") for h in _hrefs(session, self.ROOT)
@@ -435,24 +454,38 @@ class OpenEulerRecipe(DistroRecipe):
             wanted = sorted((r for r in releases if ("-LTS" in r) == want_lts),
                             key=lambda r: self._rank(r[len("openEuler-"):]), reverse=True)
             for release in wanted:
-                fname = f"{release}{part}-x86_64-dvd.iso"
-                iso_dir = f"{self.ROOT}{release}/ISO/x86_64/"
+                iso_dir = f"{self.ROOT}{release}/{folder}"
                 listing = session.get(iso_dir, timeout=20)
                 if listing.status_code not in (200, 404):
                     # Not an answer; trying an older release here would serve
                     # it as the current one.
                     raise ScrapeError(self.name, f"{iso_dir} answered HTTP {listing.status_code}")
                 # openEuler opens a release's folder when it is announced and
-                # fills ISO/ later, so a missing or empty ISO folder means the
+                # fills it later, so a missing or empty folder means the
                 # release before it is still the current one. ISOs under other
                 # names do not: the layout changed, and the older release is
                 # not current just because its name is the expected one.
-                isos = [h for h in hrefs(listing.text) if h.endswith(".iso")] if listing.status_code == 200 else []
+                links = hrefs(listing.text) if listing.status_code == 200 else []
+                isos = [h for h in links if h.endswith(".iso")]
+                version = release[len("openEuler-"):]
+                if suffix is None:
+                    stamps = [m.group(1) for m in map(self.EMBEDDED.fullmatch, isos) if m]
+                    if not stamps:
+                        if isos:
+                            raise ScrapeError(self.name, f"{release} lists no generic x86-64 Embedded image")
+                        continue
+                    stamp = max(stamps, key=int)
+                    upstream = f"openeuler-image-generic-x86-64-{stamp}.iso"
+                    sha256 = (published_sha256(session, f"{iso_dir}{upstream}.sha256sum", upstream, self.name)
+                              if f"{upstream}.sha256sum" in links else "")
+                    return DownloadInfo(version=f"{version} ({stamp})", url=iso_dir + upstream, sha256=sha256,
+                                        filename=f"{release}-embedded-generic-x86-64-{stamp}.iso")
+                fname = f"{release}{suffix}"
                 if fname not in isos:
                     if isos:
                         raise ScrapeError(self.name, f"{release} lists no {fname}")
                     continue
-                return DownloadInfo(version=release[len("openEuler-"):], url=iso_dir + fname, filename=fname,
+                return DownloadInfo(version=version, url=iso_dir + fname, filename=fname,
                                     sha256=published_sha256(session, f"{iso_dir}{fname}.sha256sum", fname, self.name))
         except ScrapeError:
             raise
@@ -460,4 +493,5 @@ class OpenEulerRecipe(DistroRecipe):
             log.warning(f"[openEuler] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not read repo.openeuler.org ({e})")
 
-        raise ScrapeError(self.name, f"no {'LTS' if want_lts else 'innovation'} release with images on repo.openeuler.org")
+        raise ScrapeError(self.name, f"no {'LTS' if want_lts else 'innovation'} release with "
+                                     f"{flavor_id} images on repo.openeuler.org")

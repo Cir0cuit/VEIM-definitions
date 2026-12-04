@@ -300,6 +300,11 @@ _RULES: List[_Rule] = [
     _Rule("openeuler", r"openEuler-(?P<v>\d\d\.\d\d(?:-LTS(?:-SP\d+)?)?)(?P<n>-netinst)?-x86_64-dvd\.iso",
           lambda m: ("lts" if "lts" in m.group("v").lower() else "innovation")
                     + ("-netinst" if m.group("n") else "")),
+    _Rule("openeuler", r"openEuler-(?P<v>\d\d\.\d\d)-DevStation-x86_64-dvd\.iso", "devstation"),
+    _Rule("openeuler", r"openEuler-(?P<v>\d\d\.\d\d-LTS(?:-SP\d+)?)-edge-x86_64-dvd\.iso", "edge"),
+    # VEIM's own name for it: upstream's carries only the build time.
+    _Rule("openeuler", r"openEuler-(?P<v>\d\d\.\d\d)-embedded-generic-x86-64-(?P<b>\d{14})\.iso", "embedded",
+          version="{v} ({b})"),
 
     _Rule("puppy", rf"BookwormPup64_{V}\.iso", "bookworm"),
     _Rule("puppy", rf"fossapup64-{V}\.iso", "fossa"),

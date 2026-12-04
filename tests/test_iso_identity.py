@@ -61,6 +61,11 @@ OFFICIAL = [
     ("xcp-ng-8.1.0-2-netinstall.iso", "xcpng", "netinstall", "8.1.0 (2)"),  # a respin
     ("openEuler-24.03-LTS-SP4-x86_64-dvd.iso", "openeuler", "lts", "24.03-LTS-SP4"),
     ("openEuler-25.09-netinst-x86_64-dvd.iso", "openeuler", "innovation-netinst", "25.09"),
+    ("openEuler-26.09-DevStation-x86_64-dvd.iso", "openeuler", "devstation", "26.09"),
+    ("openEuler-24.03-LTS-SP4-edge-x86_64-dvd.iso", "openeuler", "edge", "24.03-LTS-SP4"),
+    # VEIM's own name: upstream's carries only the build time (see recipes/enterprise.py).
+    ("openEuler-26.09-embedded-generic-x86-64-20260929034257.iso", "openeuler", "embedded",
+     "26.09 (20260929034257)"),
     ("caine14.0.iso", "caine", "standard", "14.0"),
     ("caine11.iso", "caine", "standard", "11"),
     ("supergrub2-classic-2.06s4-x86_64_efi-CD.iso", "supergrub2", "x86_64-efi", "2.06s4"),
@@ -241,6 +246,9 @@ LEFT_ALONE = [
     "CentOS-Stream-Image-XFCE-Live.x86_64-9-202608080808.iso",     # an edition the catalog does not offer
     "metal-amd64.iso",                              # Talos, under the name that says nothing
     "xcp-ng-8.3.0-rc1.iso",                         # a release candidate
+    "openEuler-26.09-DevStation-everything-x86_64-dvd.iso",  # an edition the catalog does not offer
+    "openEuler-25.09-edge-x86_64-dvd.iso",          # Edge is offered from the LTS line only
+    "openeuler-image-generic-x86-64-20260929034257.iso",  # Embedded, under the name without its release
     "supergrub2-classic-2.06s5-beta1-multiarch-CD.iso",
     "Fedora-Silverblue-Installer-45_Beta-1.3.x86_64.iso",  # a beta
     "q4os-7.0-x64-plasma.r8-testing.iso",           # a testing build
