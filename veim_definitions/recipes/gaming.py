@@ -157,17 +157,19 @@ class NobaraRecipe(DistroRecipe):
     description = "Fedora with the gaming, codec and driver fixes applied out of the box."
 
     FLAVORS = [
-        FlavorInfo("official", "Official (GNOME)"),
-        FlavorInfo("kde", "KDE Plasma"),
-        FlavorInfo("gnome", "GNOME"),
+        FlavorInfo("desktop", "Desktop (KDE Plasma, Tessel or GNOME)"),
         FlavorInfo("steam-htpc", "Steam HTPC"),
         FlavorInfo("steam-handheld", "Steam Handheld"),
     ]
 
+    # Nobara 44 folded the Official, KDE and GNOME images into one Desktop
+    # image whose installer picks the desktop; drives holding one of those
+    # are offered Desktop as their update.
     _EDITION = {
-        "official": "Official",
-        "kde": "KDE",
-        "gnome": "GNOME",
+        "desktop": "Desktop",
+        "official": "Desktop",
+        "kde": "Desktop",
+        "gnome": "Desktop",
         "steam-htpc": "Steam-HTPC",
         "steam-handheld": "Steam-Handheld",
     }
@@ -179,11 +181,13 @@ class NobaraRecipe(DistroRecipe):
 
         session = self.get_session()
         try:
-            page = session.get("https://nobaraproject.org/download-nobara/", timeout=25)
+            page = session.get("https://nobaraproject.org/download.html", timeout=25)
             page.raise_for_status()
             # Filenames carry both the Fedora base version and a build date, so
             # the newest build is the latest date on the highest base - by
-            # number, or "99" would outrank "100".
+            # number, or "99" would outrank "100". The ISO is linked only from a
+            # data-url attribute (its href is the .sha256sum), so read the text,
+            # not hrefs().
             builds = re.findall(
                 rf'(Nobara-(\d+)-{re.escape(edition)}-(\d{{4}}-\d{{2}}-\d{{2}})\.iso)', page.text)
             if builds:

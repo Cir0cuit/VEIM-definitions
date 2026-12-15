@@ -100,16 +100,17 @@ _CAINE_LINKS = (
 
 # ------------------------------------------------------------------ Nobara
 
-NOBARA = "https://nobaraproject.org/download-nobara/"
+NOBARA = "https://nobaraproject.org/download.html"
 NOBARA_IMG = "https://nobara-images.nobaraproject.org/"
 _NOBARA_LINKS = (
-    NOBARA_IMG + "Nobara-43-KDE-2026-03-14.iso",
-    NOBARA_IMG + "Nobara-9-KDE-2019-01-01.iso",           # "9" outranks "44" as text
-    NOBARA_IMG + "Nobara-44-KDE-2026-09-02.iso",
-    NOBARA_IMG + "Nobara-44-KDE-2026-09-02.iso.sha256sum",
-    NOBARA_IMG + "Nobara-45-KDE-Beta-2026-10-01.iso",
-    NOBARA_IMG + "Nobara-44-GNOME-2026-09-20.iso",
-    NOBARA_IMG + "Nobara-44-KDE-2026-08-15.iso",
+    NOBARA_IMG + "Nobara-43-Desktop-2026-03-14.iso",
+    NOBARA_IMG + "Nobara-9-Desktop-2019-01-01.iso",       # "9" outranks "44" as text
+    NOBARA_IMG + "Nobara-44-Desktop-2026-12-11.iso",
+    NOBARA_IMG + "Nobara-44-Desktop-2026-12-11.iso.sha256sum",
+    NOBARA_IMG + "Nobara-45-Desktop-Beta-2026-12-13.iso",
+    NOBARA_IMG + "Nobara-44-Steam-HTPC-2026-12-12.iso",
+    NOBARA_IMG + "Nobara-44-Desktop-2026-11-20.iso",
+    NOBARA_IMG + "Nobara-43-Desktop-2026-12-14.iso",      # later date, older base
 )
 
 
@@ -218,11 +219,11 @@ CASES = {
         extra={"newer": ({CAINE: _listing(*_CAINE_LINKS, "../Downloads/caine15.iso")}, "15")},
     ),
     "nobara": Case(
-        pages={NOBARA: _listing(*_NOBARA_LINKS), **_nobara_sums("Nobara-44-KDE-2026-09-02.iso")},
-        flavor="kde", newest="44 (2026-09-02)", filename="Nobara-44-KDE-2026-09-02.iso",
+        pages={NOBARA: _listing(*_NOBARA_LINKS), **_nobara_sums("Nobara-44-Desktop-2026-12-11.iso")},
+        flavor="desktop", newest="44 (2026-12-11)", filename="Nobara-44-Desktop-2026-12-11.iso",
         newest_urls=(NOBARA,),
-        extra={"newer": ({NOBARA: _listing(*_NOBARA_LINKS, NOBARA_IMG + "Nobara-45-KDE-2026-10-20.iso"),
-                          **_nobara_sums("Nobara-45-KDE-2026-10-20.iso")}, "45 (2026-10-20)")},
+        extra={"newer": ({NOBARA: _listing(*_NOBARA_LINKS, NOBARA_IMG + "Nobara-45-Desktop-2027-04-20.iso"),
+                          **_nobara_sums("Nobara-45-Desktop-2027-04-20.iso")}, "45 (2027-04-20)")},
     ),
     "pikaos": [
         Case(

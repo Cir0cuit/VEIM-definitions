@@ -231,9 +231,11 @@ _RULES: List[_Rule] = [
                 "hyprland", "sway", "i3", "cosmic")),
     _Rule("cachyos", r"cachyos-(?P<f>desktop|handheld)-linux-(?P<v>\d{6})\.iso",
           _same("desktop", "handheld")),
-    _Rule("nobara", r"Nobara-(?P<v>\d+)-(?P<f>Official|KDE|GNOME|Steam-HTPC|Steam-Handheld)"
+    _Rule("nobara", r"Nobara-(?P<v>\d+)-(?P<f>Desktop|Official|KDE|GNOME|Steam-HTPC|Steam-Handheld)"
                     r"-(?P<d>\d{4}-\d{2}-\d{2})\.iso",
-          _same("official", "kde", "gnome", "steam-htpc", "steam-handheld"),
+          # Official, KDE and GNOME were folded into Desktop in Nobara 44.
+          {"desktop": "desktop", "official": "desktop", "kde": "desktop", "gnome": "desktop",
+           "steam-htpc": "steam-htpc", "steam-handheld": "steam-handheld"},
           version="{v} ({d})"),
     _Rule("pikaos", rf"PikaOS-[A-Za-z]+-(?P<f>NVIDIA-KDE|NVIDIA-GNOME|NVIDIA-COSMIC|NVIDIA-Hyprland"
                     rf"|NVIDIA-Niri|KDE|GNOME|Hyprland|COSMIC|Niri)"

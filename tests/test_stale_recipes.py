@@ -23,7 +23,7 @@ from veim_definitions.common import ScrapeError
 from veim_definitions.recipes.community_desktop import (
     NixOSRecipe, OpenSUSELeapRecipe, OpenSUSERecipe, TuxedoRecipe)
 from veim_definitions.recipes.enterprise import RockyLinuxRecipe
-from veim_definitions.recipes.gaming import BazziteRecipe
+from veim_definitions.recipes.gaming import BazziteRecipe, NobaraRecipe
 from veim_definitions.recipes.modern_desktop import PopOSRecipe
 from veim_definitions.recipes.specialized import AlmaLinuxRecipe, ArtixOtherInitRecipe, ArtixRecipe
 from veim_definitions.recipes.ubuntu import UbuntuLTSRecipe, UbuntuRecipe
@@ -291,6 +291,37 @@ def test_bazzite_refuses_rather_than_report_a_label(monkeypatch):
     recipe, _ = _with(monkeypatch, BazziteRecipe(), {})
     with pytest.raises(ScrapeError):
         recipe.fetch_download_info("desktop-kde")
+
+
+# ------------------------------------------------------------------- Nobara
+
+_NOBARA_PAGE = "https://nobaraproject.org/download.html"
+_NOBARA_IMG = "https://nobara-images.nobaraproject.org/"
+
+
+def _nobara_44():
+    """download.html as Nobara 44 shipped it: one Desktop image where the
+    Official, KDE and GNOME images were."""
+    names = [f"Nobara-44-{e}-2026-12-11.iso" for e in ("Desktop", "Steam-HTPC", "Steam-Handheld")]
+    links = [_NOBARA_IMG + n + tail for n in names for tail in ("", ".sha256sum")]
+    sums = {_NOBARA_IMG + n + ".sha256sum": f"{'a' * 64}  ./{n}\n" for n in names}
+    return {_NOBARA_PAGE: _listing(*links), **sums}
+
+
+@pytest.mark.parametrize("flavor", ["desktop", "official", "kde", "gnome"])
+def test_nobara_offers_the_desktop_image_that_replaced_official_kde_and_gnome(monkeypatch, flavor):
+    """A drive holding an Official, KDE or GNOME image is offered the Desktop
+    image as its update, not "no current image"."""
+    recipe, _ = _with(monkeypatch, NobaraRecipe(), _nobara_44())
+
+    info = recipe.fetch_download_info(flavor)
+    assert (info.version, info.filename) == ("44 (2026-12-11)", "Nobara-44-Desktop-2026-12-11.iso")
+    assert info.url == _NOBARA_IMG + "Nobara-44-Desktop-2026-12-11.iso"
+    assert info.sha256 == "a" * 64
+
+
+def test_nobara_lists_only_the_editions_it_still_builds():
+    assert [f.id for f in NobaraRecipe().get_flavors()] == ["desktop", "steam-htpc", "steam-handheld"]
 
 
 # --------------------------------------------------------- Artix and TUXEDO
