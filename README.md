@@ -1,5 +1,7 @@
 # VEIM definitions
 
+Project page: https://cir0cuit.dev/veim
+
 The recipes [VEIM](https://github.com/Cir0cuit/VEIM) uses to find each
 distribution's current release, the catalog they make up, and the rules that
 recognise their images by filename.
