@@ -397,11 +397,12 @@ class XCPngRecipe(DistroRecipe):
                     sha256 = published_sha256(session, folder + "SHA256SUMS", fname, self.name)
                     return DownloadInfo(version=f"{ver} ({build})" if build else ver, url=folder + fname,
                                         filename=fname, sha256=sha256)
-                # A series opens with its betas and RCs - 8.3 sat in beta for
-                # over a year while 8.2 was the release - so only then is the
+                # A series opens with its alphas, betas and RCs, numbered or not
+                # ("xcp-ng-9.0-alpha.iso") - 8.3 sat in beta for over a year
+                # while 8.2 was the release - so only then is the
                 # series below it current. Anything else here is a release
                 # under a name this does not know, and the one below is not it.
-                if any(not re.search(r'-(?:alpha|beta|rc)\d', h) for h in isos):
+                if any(not re.search(r'-(?:alpha|beta|rc)\d*\b', h) for h in isos):
                     raise ScrapeError(self.name, f"XCP-ng {release} lists no {flavor_id} installer by a known name")
         except ScrapeError:
             raise

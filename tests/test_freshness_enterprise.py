@@ -253,8 +253,10 @@ XCP_83 = (
 )
 XCP_PAGES = {
     XCP: _dirs("7.6", "8.2", "9.0", "8.3", "drivers"),
-    # A series opens with its betas: 8.3 did, for over a year, under 8.2.
-    XCP + "9.0/": _links("SHA256SUMS", "xcp-ng-9.0.0-beta1.iso", "xcp-ng-9.0.0-beta1-netinstall.iso",
+    # A series opens with its pre-releases: 8.3 did, for over a year, under
+    # 8.2, and 9.0 with an alpha that carries no number.
+    XCP + "9.0/": _links("SHA256SUMS", "xcp-ng-9.0-alpha.iso", "xcp-ng-9.0.0-beta1.iso",
+                         "xcp-ng-9.0.0-beta1-netinstall.iso",
                          "xcp-ng-9.0.0-rc1.iso", "xcp-ng-9.0.0-rc1-netinstall.iso"),
     XCP + "8.3/": _links(*XCP_83),
     XCP + "8.3/SHA256SUMS": f"{'01' * 32}  xcp-ng-8.3.0-20250606.iso\n{SHA}  xcp-ng-8.3.0-20260806.iso\n",
