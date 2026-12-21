@@ -134,7 +134,7 @@ class CaineRecipe(DistroRecipe):
     name = "CAINE"
     description = "Digital forensics live system: mounts every disk read-only until told otherwise."
 
-    PAGE = "https://www.caine-live.net/page5/page5.html"
+    PAGE = "https://www.caine-live.net/download.html"
 
     FLAVORS = [FlavorInfo("standard", "Live 64-bit")]
 
@@ -147,22 +147,26 @@ class CaineRecipe(DistroRecipe):
             log.warning(f"[CAINE] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not read caine-live.net ({e})")
 
-        # The page keeps every release it ever linked, on several mirrors, some
-        # by relative link, and not always with a minor version: caine10.iso
-        # and caine11.iso came between caine9.0.iso and caine12.4.iso.
+        # The page links one release on several mirrors, some by relative
+        # link. The name has not always carried a minor version - caine10.iso
+        # and caine11.iso came between caine9.0.iso and caine12.4.iso - and
+        # since 15 it ends in the codename: caine15lumen.iso. A beta is named
+        # with an underscore (caine15.0_beta01.iso) and is not matched.
         links = [urljoin(self.PAGE, h) for h in hrefs(r.text)]
         found = []
         for url in links:
-            m = re.fullmatch(r'caine(\d+(?:\.\d+)?)\.iso', url.rsplit("/", 1)[-1])
+            m = re.fullmatch(r'caine(\d+(?:\.\d+)?)[a-z]*\.iso', url.rsplit("/", 1)[-1])
             if m and url.startswith(("http://", "https://")):
                 found.append((url, m.group(0), m.group(1)))
         if not found:
             raise ScrapeError(self.name, "caine-live.net listed no ISO")
         newest = max((f[2] for f in found), key=version_key)
         urls = [f for f in found if f[2] == newest]
-        # The project's own host first; the others are third-party mirrors.
-        url, fname, ver = min(urls, key=lambda f: "caine-live.net" not in f[0])
-        sums = [u for u in links if u.rsplit("/", 1)[-1] in (f"{fname}.sha256.txt", f"caine{ver}_sha256.txt")]
+        # The project's own host first, when the page links it; the others are
+        # mirrors, taken in name order so that the answer does not depend on
+        # where the page puts them.
+        url, fname, ver = min(urls, key=lambda f: ("caine-live.net" not in f[0], f[0]))
+        sums = sorted(u for u in links if u.rsplit("/", 1)[-1] in (f"{fname}.sha256.txt", f"caine{ver}_sha256.txt"))
         sha256 = published_sha256(session, min(sums, key=lambda u: "caine-live.net" not in u), fname,
                                   "CAINE") if sums else ""
         return DownloadInfo(version=ver, url=url.replace("http://", "https://", 1), filename=fname,

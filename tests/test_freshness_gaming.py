@@ -86,13 +86,17 @@ _PARROT_PAGES = {
 # ------------------------------------------------------------------- CAINE
 
 CAINE = CaineRecipe.PAGE
-CAINE_SUMS = "https://www.caine-live.net/page5/caine14.0.iso.sha256.txt"
+CAINE_SUMS = "https://www.caine-live.net/Downloads/caine15lumen.iso.sha256.txt"
+# download.html as of 15: the release on mirrors only, named with its codename,
+# and its checksum by relative link. The older names are old-versions.html's.
 _CAINE_LINKS = (
     "https://www.caine-live.net/Downloads/caine9.0.iso",
-    "https://cfitaly.net/caine/caine14.0.iso",
-    "https://cfitaly.net/caine/caine15.0_beta01.iso",
+    "https://mirror.rfc2549.network/caine/caine15lumen.iso",
+    "https://cfitaly.net/caine/caine16.0_beta01.iso",
+    "https://cfitaly.net/caine/caine15lumen_beta1.iso",
+    "https://cfitaly.net/caine/caine15lumen.iso",
     "https://www.caine-live.net/Downloads/caine14.0.iso",
-    CAINE_SUMS,
+    "Downloads/caine15lumen.iso.sha256.txt",
     "../Downloads/caine11.iso.torrent",
     "https://caine.mirror.garr.it/caine/caine13.0.iso",
     "https://archive.org/download/caine8/caine8.iso",
@@ -212,11 +216,11 @@ CASES = {
         for flavor, image in ParrotRecipe.IMAGES.items()
     ],
     "caine": Case(
-        pages={CAINE: _listing(*_CAINE_LINKS), CAINE_SUMS: f"{HASH}  caine14.0.iso\n"},
-        flavor="standard", newest="14.0", filename="caine14.0.iso",
+        pages={CAINE: _listing(*_CAINE_LINKS), CAINE_SUMS: f"{HASH}  caine15lumen.iso\n"},
+        flavor="standard", newest="15", filename="caine15lumen.iso",
         newest_urls=(CAINE,),
         # Linked relatively, and with no minor version, as caine10 and 11 were.
-        extra={"newer": ({CAINE: _listing(*_CAINE_LINKS, "../Downloads/caine15.iso")}, "15")},
+        extra={"newer": ({CAINE: _listing(*_CAINE_LINKS, "Downloads/caine16.iso")}, "16")},
     ),
     "nobara": Case(
         pages={NOBARA: _listing(*_NOBARA_LINKS), **_nobara_sums("Nobara-44-Desktop-2026-12-11.iso")},
@@ -309,10 +313,11 @@ def test_parrot_takes_no_pre_release_folder(monkeypatch):
 
 def test_caine_takes_no_beta_above_the_release(monkeypatch):
     recipe, _ = use(monkeypatch, CaineRecipe(), {
-        CAINE: _listing("https://cfitaly.net/caine/caine15.0_beta01.iso",
-                        "https://www.caine-live.net/Downloads/caine14.0.iso"),
+        CAINE: _listing("https://cfitaly.net/caine/caine16.0_beta01.iso",
+                        "https://cfitaly.net/caine/caine16nova_beta1.iso",
+                        "https://cfitaly.net/caine/caine15lumen.iso"),
         CAINE_SUMS: ""})
-    assert recipe.fetch_download_info("standard").version == "14.0"
+    assert recipe.fetch_download_info("standard").version == "15"
 
 
 def test_pikaos_takes_no_beta_above_the_release(monkeypatch):

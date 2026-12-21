@@ -68,6 +68,7 @@ OFFICIAL = [
      "26.09 (20260929034257)"),
     ("caine14.0.iso", "caine", "standard", "14.0"),
     ("caine11.iso", "caine", "standard", "11"),
+    ("caine15lumen.iso", "caine", "standard", "15"),             # since 15 the codename follows
     ("supergrub2-classic-2.06s4-x86_64_efi-CD.iso", "supergrub2", "x86_64-efi", "2.06s4"),
     ("supergrub2-2.06s4-multiarch-USB.img", "supergrub2", "usb", "2.06s4"),
     ("hrmpf-x86_64-20251231.iso", "hrmpf", "standard", "20251231"),
