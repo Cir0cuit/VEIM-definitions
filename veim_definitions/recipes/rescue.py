@@ -1,6 +1,7 @@
 import re
+from urllib.parse import urljoin
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, published_sha256, sha256_in,
+    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs, published_sha256, sha256_in,
     sourceforge_rss, version_key)
 from veim_definitions.common import log
 
@@ -203,31 +204,35 @@ class SystemRescueRecipe(DistroRecipe):
         FlavorInfo("standard", "Live AMD64"),
     ]
 
+    # The project's own page. Its SourceForge mirror gets a release days
+    # later: 13.04 was here on 2026-12-19 and SourceForge still ended at 13.03.
+    PAGE = "https://www.system-rescue.org/Download/"
+
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         try:
-            paths = re.findall(SOURCEFORGE_PATHS,
-                               sourceforge_rss(session, "systemrescuecd", "path=/sysresccd-x86"))
+            r = session.get(self.PAGE, timeout=20)
+            r.raise_for_status()
         except Exception as e:
             log.warning(f"[SystemRescue] Scrape error: {e}")
-            raise ScrapeError(self.name, f"could not read the SourceForge file list ({e})")
+            raise ScrapeError(self.name, f"could not read system-rescue.org ({e})")
 
         # The newest release folder first, then its image. The newest image
         # under today's name is the newest release only while the name holds:
-        # a next release named differently would leave the two dozen older
-        # ones still in the feed offering the previous one. A folder that is
-        # not a plain version would be a pre-release.
-        folders = {m.group(1) for path in paths
-                   if (m := re.fullmatch(r'/sysresccd-x86/(\d+(?:\.\d+)+)/[^/]+', path))}
+        # a next release named differently would leave an older one that the
+        # page still links offering the previous one. A folder that is not a
+        # plain version would be a pre-release.
+        links = [urljoin(self.PAGE, h) for h in hrefs(r.text)]
+        folders = {m.group(1) for u in links if (m := re.search(r'/releases/(\d+(?:\.\d+)+)/[^/]+$', u))}
         if not folders:
-            raise ScrapeError(self.name, "no release listed on SourceForge")
+            raise ScrapeError(self.name, "no release listed on system-rescue.org")
         ver = max(folders, key=version_key)
         fname = f"systemrescue-{ver}-amd64.iso"
-        if f"/sysresccd-x86/{ver}/{fname}" not in paths:
-            raise ScrapeError(self.name, f"SystemRescue {ver} lists no {fname} on SourceForge")
-        url = f"https://downloads.sourceforge.net/project/systemrescuecd/sysresccd-x86/{ver}/{fname}"
-        return DownloadInfo(version=ver, url=url, filename=fname,
-                            sha256=published_sha256(session, url + ".sha256", fname, self.name, headers=_CURL))
+        urls = sorted(u for u in links if u.endswith(f"/releases/{ver}/{fname}"))
+        if not urls:
+            raise ScrapeError(self.name, f"SystemRescue {ver} lists no {fname} on system-rescue.org")
+        return DownloadInfo(version=ver, url=urls[0], filename=fname, sha256=published_sha256(
+            session, f"https://www.system-rescue.org/releases/{ver}/{fname}.sha256", fname, self.name))
 
 
 class MemtestRecipe(DistroRecipe):

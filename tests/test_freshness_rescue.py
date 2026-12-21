@@ -120,17 +120,27 @@ NETBOOT_SUMS_TXT = "".join(f"{_hash('nb', n, 64)}  {n}\n" for n in (
 
 # ------------------------------------------------------------ SystemRescue
 
-SYSRESC = "https://sourceforge.net/projects/systemrescuecd/rss?path=/sysresccd-x86"
-_SR_DL = "https://downloads.sourceforge.net/project/systemrescuecd/sysresccd-x86"
+SYSRESC = SystemRescueRecipe.PAGE
+_SR_DL = "https://www.system-rescue.org/releases"
 
 
-def _sysresc(*versions):
-    return [f"/sysresccd-x86/{v}/systemrescue-{v}-amd64.iso{ext}" for v in versions for ext in ("", ".sha256")]
+def _sysresc(*versions, image="systemrescue-{}-amd64.iso"):
+    """The Download page's links for each release: the image on the CDN, its
+    checksum and signature on the site itself, by path."""
+    return [link for v in versions for link in (
+        f"https://fastly-cdn.system-rescue.org/releases/{v}/{image.format(v)}",
+        f"/releases/{v}/{image.format(v)}.sha256", f"/releases/{v}/{image.format(v)}.asc")]
 
 
-# 9.06 sorts above 13.02 as text; 13.03-beta1 is a pre-release in the same tree.
+def _sr_page(*links):
+    return "<html><body>" + "".join(f'<a href="{h}">{h}</a>\n' for h in links) + "</body></html>"
+
+
+# The page links the current release only; these list older ones too, so that
+# the first link is not the answer. 9.06 sorts above 13.02 as text; 13.03-beta1
+# is a pre-release.
 SYSRESC_PATHS = _sysresc("12.03", "9.06", "13.02", "13.03-beta1", "10.00")
-SYSRESC_FEED = _rss(*SYSRESC_PATHS)
+SYSRESC_FEED = _sr_page(*SYSRESC_PATHS)
 SYSRESC_SHA = f"{_SR_DL}/13.02/systemrescue-13.02-amd64.iso.sha256"
 
 # ---------------------------------------------------------------- Memtest86+
@@ -284,7 +294,7 @@ def _newer(key):
         return {GPARTED: _checksums("gparted-live-1.8.1-12-amd64.iso",
                                     "gparted-live-1.9.0-1-amd64.iso")}, "standard", "1.9.0-1"
     if key == "systemrescue":
-        return ({SYSRESC: _rss(*_sysresc("13.10"), *SYSRESC_PATHS),
+        return ({SYSRESC: _sr_page(*_sysresc("13.10"), *SYSRESC_PATHS),
                  f"{_SR_DL}/13.10/systemrescue-13.10-amd64.iso.sha256": ""}, "standard", "13.10")
     if key == "memtest":
         return ({MEMTEST: _memtest_links("8.10", "8.11"),
@@ -353,9 +363,9 @@ def test_netboot_refuses_a_release_candidate_and_an_unknown_flavor(monkeypatch):
 
 
 def test_systemrescue_refuses_a_newest_release_whose_image_it_cannot_find(monkeypatch):
-    # 14.00 renamed its image: the previous release, still in the feed under
+    # 14.00 renamed its image: the previous release, still on the page under
     # the old name, is not the answer.
-    feed = _rss("/sysresccd-x86/14.00/systemrescue-14.00-x86_64.iso", *SYSRESC_PATHS)
+    feed = _sr_page(*_sysresc("14.00", image="systemrescue-{}-x86_64.iso"), *SYSRESC_PATHS)
     recipe, session = use(monkeypatch, SystemRescueRecipe(), {SYSRESC: feed})
     with pytest.raises(ScrapeError, match="14.00"):
         recipe.fetch_download_info("standard")
