@@ -67,6 +67,16 @@ CZ_ALT_TXT = _checksums("clonezilla-live-20260705-resolute-amd64.iso",
                         "clonezilla-live-20260913-resolute-amd64.zip",
                         "clonezilla-live-20251124-oracular-amd64.iso")
 
+
+def _cz_sf(branch, ver):
+    """Where SourceForge keeps a build, which the recipe asks for with HEAD."""
+    return ClonezillaRecipe.SOURCEFORGE.format(branch, ver, f"clonezilla-live-{ver}-amd64.iso")
+
+
+CZ_STABLE_SF = _cz_sf("stable", "3.3.3-37")
+CZ_ALT_SF = _cz_sf("alternative", "20260913-resolute")
+FOUND = Resp(status_code=302)       # SourceForge redirects to a mirror for a file it has
+
 # ----------------------------------------------------------------- GParted
 
 GPARTED = "https://gparted.org/gparted-live/stable/CHECKSUMS.TXT"
@@ -197,10 +207,10 @@ HRMPF_JSON = _release("hrmpf-20251231", "hrmpf-aarch64-20251231.iso", "hrmpf-aar
 
 CASES = {
     "clonezilla": [
-        Case(pages={CZ_STABLE: CZ_STABLE_TXT}, flavor="stable", newest="3.3.3-37",
-             filename="clonezilla-live-3.3.3-37-amd64.iso", newest_urls=(CZ_STABLE,)),
-        Case(pages={CZ_ALT: CZ_ALT_TXT}, flavor="alternative", newest="20260913-resolute",
-             filename="clonezilla-live-20260913-resolute-amd64.iso", newest_urls=(CZ_ALT,)),
+        Case(pages={CZ_STABLE: CZ_STABLE_TXT, CZ_STABLE_SF: FOUND}, flavor="stable", newest="3.3.3-37",
+             filename="clonezilla-live-3.3.3-37-amd64.iso", newest_urls=(CZ_STABLE, CZ_STABLE_SF)),
+        Case(pages={CZ_ALT: CZ_ALT_TXT, CZ_ALT_SF: FOUND}, flavor="alternative", newest="20260913-resolute",
+             filename="clonezilla-live-20260913-resolute-amd64.iso", newest_urls=(CZ_ALT, CZ_ALT_SF)),
     ],
     "gparted": Case(pages={GPARTED: GPARTED_TXT}, flavor="standard", newest="1.8.1-12",
                     filename="gparted-live-1.8.1-12-amd64.iso", newest_urls=(GPARTED,)),
@@ -289,7 +299,8 @@ def _newer(key):
     """(pages, flavor, version) with a release newer than the Case's added."""
     if key == "clonezilla":
         return {CZ_STABLE: _checksums("clonezilla-live-3.3.3-37-amd64.iso",
-                                      "clonezilla-live-3.3.4-2-amd64.iso")}, "stable", "3.3.4-2"
+                                      "clonezilla-live-3.3.4-2-amd64.iso"),
+                _cz_sf("stable", "3.3.4-2"): FOUND}, "stable", "3.3.4-2"
     if key == "gparted":
         return {GPARTED: _checksums("gparted-live-1.8.1-12-amd64.iso",
                                     "gparted-live-1.9.0-1-amd64.iso")}, "standard", "1.9.0-1"
@@ -318,13 +329,32 @@ def test_a_newer_release_is_reported_as_soon_as_it_is_listed(monkeypatch, key):
 # ------------------------------------------------------ recipe by recipe
 
 def test_clonezilla_and_gparted_take_the_sha256_not_the_blake3_sum(monkeypatch):
-    recipe, _ = use(monkeypatch, ClonezillaRecipe(), {CZ_STABLE: CZ_STABLE_TXT})
+    recipe, _ = use(monkeypatch, ClonezillaRecipe(), {CZ_STABLE: CZ_STABLE_TXT, CZ_STABLE_SF: FOUND})
     info = recipe.fetch_download_info("stable")
     assert info.sha256 == _hash("SHA256SUMS", "clonezilla-live-3.3.3-37-amd64.iso", 64)
 
     recipe, _ = use(monkeypatch, GPartedRecipe(), {GPARTED: GPARTED_TXT})
     assert recipe.fetch_download_info("standard").sha256 == \
         _hash("SHA256SUMS", "gparted-live-1.8.1-12-amd64.iso", 64)
+
+
+@pytest.mark.parametrize("flavor,sums,text,sourceforge,own", [
+    ("stable", CZ_STABLE, CZ_STABLE_TXT, CZ_STABLE_SF,
+     "https://free.nchc.org.tw/clonezilla-live/stable/clonezilla-live-3.3.3-37-amd64.iso"),
+    ("alternative", CZ_ALT, CZ_ALT_TXT, CZ_ALT_SF,
+     "https://free.nchc.org.tw/clonezilla-live/alternative/stable/clonezilla-live-20260913-resolute-amd64.iso"),
+])
+def test_clonezilla_downloads_from_sourceforge_unless_the_build_is_not_there(
+        monkeypatch, flavor, sums, text, sourceforge, own):
+    # 3.3.5-11 was announced on 2026-12-17 and SourceForge still had 3.3.5-7
+    # four days later: the announced build, from the host that has it.
+    recipe, _ = use(monkeypatch, ClonezillaRecipe(), {sums: text, sourceforge: FOUND})
+    assert recipe.fetch_download_info(flavor).url == sourceforge
+
+    recipe, _ = use(monkeypatch, ClonezillaRecipe(), {sums: text, sourceforge: Resp(status_code=404)})
+    late = recipe.fetch_download_info(flavor)
+    assert late.url == own
+    assert late.version in own and identify(late.filename).flavor_id == flavor
 
 
 def test_clonezilla_refuses_a_flavor_it_does_not_offer(monkeypatch):

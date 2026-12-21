@@ -52,18 +52,35 @@ class ClonezillaRecipe(DistroRecipe):
         FlavorInfo("stable", "Standard Stable (Debian Base)")
     ]
 
+    SOURCEFORGE = "https://downloads.sourceforge.net/project/clonezilla/clonezilla_live_{}/{}/{}"
+    # The project's own host, at Taiwan's National Center for High-performance
+    # Computing: a folder per branch, holding that branch's current build.
+    NCHC = {"alternative": "https://free.nchc.org.tw/clonezilla-live/alternative/stable/",
+            "stable": "https://free.nchc.org.tw/clonezilla-live/stable/"}
+
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         if flavor_id not in ("alternative", "stable"):
             raise ScrapeError(self.name, f"unknown Clonezilla image {flavor_id!r}")
         # The branch's own CHECKSUMS.TXT is what clonezilla.org links as that
         # branch's current build; the testing branches have their own.
+        session = self.get_session()
         ver, fname, sha256 = _checksums_release(
-            self.get_session(), self.name,
+            session, self.name,
             f"https://clonezilla.org/downloads/{flavor_id}/data/CHECKSUMS.TXT",
             r'clonezilla-live-(\S+?)-amd64\.iso', "clonezilla-live-{}-amd64.iso")
-        return DownloadInfo(
-            version=ver, filename=fname, sha256=sha256,
-            url=f"https://downloads.sourceforge.net/project/clonezilla/clonezilla_live_{flavor_id}/{ver}/{fname}")
+        # clonezilla.org sends every download to SourceForge, which can be
+        # days behind a release: 3.3.5-11 and 20261214-stonking were announced
+        # and still answered 404 there. Then the build is on the project's own
+        # host only. SourceForge redirects to a mirror for a file it has.
+        url = self.SOURCEFORGE.format(flavor_id, ver, fname)
+        try:
+            missing = session.head(url, timeout=15, headers=_CURL, allow_redirects=False).status_code == 404
+        except Exception as e:
+            log.warning(f"[Clonezilla] Scrape error: {e}")
+            raise ScrapeError(self.name, f"could not ask SourceForge for {fname} ({e})")
+        if missing:
+            url = self.NCHC[flavor_id] + fname
+        return DownloadInfo(version=ver, filename=fname, sha256=sha256, url=url)
 
 
 class GPartedRecipe(DistroRecipe):
