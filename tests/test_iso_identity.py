@@ -275,6 +275,8 @@ LEFT_ALONE = [
     "metal-amd64.iso",                              # Talos, under the name that says nothing
     "xcp-ng-8.3.0-rc1.iso",                         # a release candidate
     "xcp-ng-9.0-alpha.iso",                         # an alpha, unnumbered
+    "caine16beta.iso",                              # a pre-release word where the codename goes
+    "caine15.0rc.iso",
     "openEuler-26.09-DevStation-everything-x86_64-dvd.iso",  # an edition the catalog does not offer
     "openEuler-25.09-edge-x86_64-dvd.iso",          # Edge is offered from the LTS line only
     "openeuler-image-generic-x86-64-20260929034257.iso",  # Embedded, under the name without its release

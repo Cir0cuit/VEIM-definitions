@@ -315,6 +315,8 @@ def test_caine_takes_no_beta_above_the_release(monkeypatch):
     recipe, _ = use(monkeypatch, CaineRecipe(), {
         CAINE: _listing("https://cfitaly.net/caine/caine16.0_beta01.iso",
                         "https://cfitaly.net/caine/caine16nova_beta1.iso",
+                        "https://cfitaly.net/caine/caine16beta.iso",
+                        "https://cfitaly.net/caine/caine16.0rc.iso",
                         "https://cfitaly.net/caine/caine15lumen.iso"),
         CAINE_SUMS: ""})
     assert recipe.fetch_download_info("standard").version == "15"

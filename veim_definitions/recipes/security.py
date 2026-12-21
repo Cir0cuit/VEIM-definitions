@@ -151,11 +151,12 @@ class CaineRecipe(DistroRecipe):
         # link. The name has not always carried a minor version - caine10.iso
         # and caine11.iso came between caine9.0.iso and caine12.4.iso - and
         # since 15 it ends in the codename: caine15lumen.iso. A beta is named
-        # with an underscore (caine15.0_beta01.iso) and is not matched.
+        # with an underscore (caine15.0_beta01.iso) and is not matched, nor
+        # is one whose codename would be a pre-release word (caine16beta.iso).
         links = [urljoin(self.PAGE, h) for h in hrefs(r.text)]
         found = []
         for url in links:
-            m = re.fullmatch(r'caine(\d+(?:\.\d+)?)[a-z]*\.iso', url.rsplit("/", 1)[-1])
+            m = re.fullmatch(r'caine(\d+(?:\.\d+)?)(?!alpha|beta|rc|pre|test)[a-z]*\.iso', url.rsplit("/", 1)[-1], re.I)
             if m and url.startswith(("http://", "https://")):
                 found.append((url, m.group(0), m.group(1)))
         if not found:

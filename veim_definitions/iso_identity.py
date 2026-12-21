@@ -287,7 +287,7 @@ _RULES: List[_Rule] = [
     # The Secure Boot build, as unpacked from supergrub2-<v>-multiarch-USB.img.zip.
     _Rule("supergrub2", r"supergrub2-(?P<v>\d+\.\d+s\d+)-multiarch-USB\.img", "usb"),
     _Rule("hrmpf", rf"hrmpf-x86_64-{DATE8}\.iso", "standard"),
-    _Rule("caine", r"caine(?P<v>\d+(?:\.\d+)?)[a-z]*\.iso", "standard"),  # caine14.0.iso, caine11.iso, caine15lumen.iso
+    _Rule("caine", r"caine(?P<v>\d+(?:\.\d+)?)(?!alpha|beta|rc|pre|test)[a-z]*\.iso", "standard"),  # caine14.0.iso, caine11.iso, caine15lumen.iso
 
     _Rule("linuxlite", r"linux-lite-(?P<v>\d+\.\d+)-64bit\.iso", "standard"),
     _Rule("freebsd", r"FreeBSD-(?P<v>\d+\.\d+)-RELEASE-amd64-(?P<f>disc1|dvd1|bootonly)\.iso",
