@@ -1,5 +1,9 @@
 # VEIM definitions
 
+[![Latest release](https://img.shields.io/github/v/release/Cir0cuit/VEIM-definitions?label=release)](https://github.com/Cir0cuit/VEIM-definitions/releases)
+[![Build status](https://img.shields.io/github/actions/workflow/status/Cir0cuit/VEIM-definitions/ci.yml?branch=main&event=push&label=build&logo=github&logoColor=white)](https://github.com/Cir0cuit/VEIM-definitions/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Project page: https://cir0cuit.dev/veim
 
 The recipes [VEIM](https://github.com/Cir0cuit/VEIM) uses to find each
