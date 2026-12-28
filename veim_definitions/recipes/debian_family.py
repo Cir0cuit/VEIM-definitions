@@ -4,9 +4,10 @@ MX Linux and antiX are siblings from the same team; Devuan is Debian without
 systemd; Q4OS targets older hardware; Grml is a sysadmin live system.
 """
 import re
+from urllib.parse import quote, unquote
 
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs, published_sha256,
+    ARM64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs, published_sha256,
     sourceforge_rss, version_key)
 from veim_definitions.common import log
 
@@ -123,6 +124,9 @@ class DevuanRecipe(DistroRecipe):
         FlavorInfo("minimal-live", "Minimal Live"),
         FlavorInfo("desktop", "Desktop (offline installer)"),
     ]
+    # What Devuan names for ARM64: the installer from its package archive.
+    ARM64_FLAVORS = {"netboot": "Netboot Installer"}
+    INSTALLER = "https://pkgmaster.devuan.org/devuan/dists/{codename}/main/installer-arm64/"
 
     # The live images each have a folder of their own, with a .sha256 beside
     # the image; the installers share installer-iso/ and its SHA256SUMS.txt.
@@ -159,7 +163,10 @@ class DevuanRecipe(DistroRecipe):
         return best
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in {f.id for f in self.FLAVORS}:
+        edition, cpu = self.edition_for(flavor_id)
+        if cpu is ARM64:
+            return self._installer()
+        if edition not in {f.id for f in self.FLAVORS}:
             raise ScrapeError(self.name, f"unknown Devuan image {flavor_id!r}")
 
         session = self.get_session()
@@ -182,6 +189,40 @@ class DevuanRecipe(DistroRecipe):
             raise ScrapeError(self.name, f"could not read files.devuan.org ({e})")
 
         raise ScrapeError(self.name, f"no current {flavor_id} image listed on files.devuan.org")
+
+    def _installer(self) -> DownloadInfo:
+        """The ARM64 installer of the release the amd64 images are of. It has
+        builds of its own, in folders named "20250803+deb13u8devuan1"."""
+        session = self.get_session()
+        try:
+            current = self._current_release(session)
+            if not current:
+                raise ScrapeError(self.name, "files.devuan.org lists no release")
+            codename = current[0].split("_", 1)[1]
+            tree = self.INSTALLER.format(codename=codename)
+            listing = session.get(tree, timeout=20)
+            listing.raise_for_status()
+            builds = [b for b in (unquote(h).rstrip("/") for h in hrefs(listing.text))
+                      if re.fullmatch(r"\d{8}\S*", b)]
+            if not builds:
+                raise ScrapeError(self.name, f"Devuan {codename} has no installer for ARM64")
+            build = max(builds, key=version_key)
+            images = f"{tree}{quote(build)}/images/"
+            listing = session.get(images + "netboot/", timeout=20)
+            listing.raise_for_status()
+            if "mini.iso" not in hrefs(listing.text):
+                raise ScrapeError(self.name, f"the ARM64 installer {build} has no ISO")
+        except ScrapeError:
+            raise
+        except Exception as e:
+            log.warning(f"[Devuan] Scrape error: {e}")
+            raise ScrapeError(self.name, f"could not read Devuan's archive ({e})")
+        # Upstream calls every build's image "mini.iso".
+        version = build.replace("+", "-")
+        return DownloadInfo(version=version, url=images + "netboot/mini.iso",
+                            filename=f"devuan_{codename}_{version}_arm64_netboot.iso",
+                            sha256=published_sha256(session, images + "SHA256SUMS", "netboot/mini.iso",
+                                                    self.name))
 
 
 class Q4OSRecipe(DistroRecipe):

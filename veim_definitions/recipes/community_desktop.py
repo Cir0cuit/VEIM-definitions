@@ -183,6 +183,7 @@ class NixOSRecipe(DistroRecipe):
         FlavorInfo("graphical", "Graphical Live Installer (GNOME)"),
         FlavorInfo("minimal", "Minimal Console Edition")
     ]
+    ARM64_FLAVORS = ("graphical", "minimal")
 
     CHANNEL_ROOT = "https://channels.nixos.org/nixos-{channel}/"
 
@@ -202,9 +203,9 @@ class NixOSRecipe(DistroRecipe):
         return [f"{n // 2 % 100:02d}.{'11' if n % 2 else '05'}" for n in range(half, half - 4, -1)]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        target = flavor_id.lower()
-        variant = "minimal" if "minimal" in target else "graphical"
-        fname = f"latest-nixos-{variant}-x86_64-linux.iso"
+        edition, cpu = self.edition_for(flavor_id.lower())
+        variant = "minimal" if "minimal" in edition else "graphical"
+        fname = f"latest-nixos-{variant}-{cpu.rpm}-linux.iso"
 
         session = self.get_session()
         tried = []
@@ -228,11 +229,11 @@ class NixOSRecipe(DistroRecipe):
             # for six months of rebuilt images, so one downloaded in May still
             # read as up to date in October.
             real = resp.url.split("/")[-1]
-            if re.fullmatch(rf'nixos-{variant}-\d+\.\d+beta\d+\.[0-9a-f]+-x86_64-linux\.iso', real):
+            if re.fullmatch(rf'nixos-{variant}-\d+\.\d+beta\d+\.[0-9a-f]+-{cpu.rpm}-linux\.iso', real):
                 # From branch-off until release the new channel serves betas
                 # ("26.11beta186"); the release before it is still the current one.
                 continue
-            m = re.fullmatch(rf'nixos-{variant}-(\d+\.\d+\.\d+)\.[0-9a-f]+-x86_64-linux\.iso', real)
+            m = re.fullmatch(rf'nixos-{variant}-(\d+\.\d+\.\d+)\.[0-9a-f]+-{cpu.rpm}-linux\.iso', real)
             if not m:
                 raise ScrapeError(self.name, f"the {channel} channel resolved to an unexpected file ({real})")
             return DownloadInfo(version=m.group(1), url=resp.url, filename=real,

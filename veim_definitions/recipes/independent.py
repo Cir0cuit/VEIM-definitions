@@ -20,19 +20,22 @@ class VoidRecipe(DistroRecipe):
         FlavorInfo("musl-base", "Base (musl)"),
         FlavorInfo("musl-xfce", "Xfce (musl)"),
     ]
+    ARM64_FLAVORS = ("base", "xfce", "musl-base", "musl-xfce")
 
+    # flavor -> (what follows the processor in the name, the variant)
     _SEGMENT = {
-        "base": ("x86_64", "base"),
-        "xfce": ("x86_64", "xfce"),
-        "musl-base": ("x86_64-musl", "base"),
-        "musl-xfce": ("x86_64-musl", "xfce"),
+        "base": ("", "base"),
+        "xfce": ("", "xfce"),
+        "musl-base": ("-musl", "base"),
+        "musl-xfce": ("-musl", "xfce"),
     }
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        segment = self._SEGMENT.get(flavor_id)
+        edition, cpu = self.edition_for(flavor_id)
+        segment = self._SEGMENT.get(edition)
         if not segment:
             raise ScrapeError(self.name, f"unknown Void image {flavor_id!r}")
-        arch, variant = segment
+        arch, variant = cpu.rpm + segment[0], segment[1]
 
         session = self.get_session()
         base = "https://repo-default.voidlinux.org/live/current/"
@@ -65,20 +68,20 @@ class GentooRecipe(DistroRecipe):
         FlavorInfo("minimal", "Minimal Install CD"),
         FlavorInfo("livegui", "LiveGUI"),
     ]
+    ARM64_FLAVORS = ("minimal",)
 
-    _POINTER = {
-        "minimal": ("latest-install-amd64-minimal.txt", "install-amd64-minimal"),
-        "livegui": ("latest-livegui-amd64.txt", "livegui-amd64"),
-    }
+    # flavor -> how its image's name starts, with the processor as {}
+    _PREFIX = {"minimal": "install-{}-minimal", "livegui": "livegui-{}"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        pointer = self._POINTER.get(flavor_id)
-        if not pointer:
+        edition, cpu = self.edition_for(flavor_id)
+        if edition not in self._PREFIX:
             raise ScrapeError(self.name, f"unknown Gentoo image {flavor_id!r}")
-        pointer_file, prefix = pointer
+        prefix = self._PREFIX[edition].format(cpu.deb)
+        pointer_file = f"latest-{prefix}.txt"
 
         session = self.get_session()
-        base = "https://distfiles.gentoo.org/releases/amd64/autobuilds/"
+        base = f"https://distfiles.gentoo.org/releases/{cpu.deb}/autobuilds/"
         try:
             # Gentoo publishes a pointer file naming the current build, which
             # saves guessing at the dated directory names.

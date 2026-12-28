@@ -200,6 +200,8 @@ _RULES: List[_Rule] = [
     _Rule("devuan", rf"devuan_[a-z]+_{V}_amd64_"
           r"(?P<f>desktop-live|netinstall|server|minimal-live|desktop)\.iso",
           _same("desktop-live", "netinstall", "server", "minimal-live", "desktop")),
+    # VEIM's own name for it: upstream's is mini.iso for every build.
+    _Rule("devuan", r"devuan_[a-z]+_(?P<v>\d{8}-[\w.\-]+)_arm64_netboot\.iso", "netboot-arm64"),
     _Rule("slackware", rf"slackware64-{V}-install-dvd\.iso", "install-dvd"),
 
     _Rule("arch", r"archlinux-(?P<v>\d{4}\.\d{2}\.\d{2})-x86_64\.iso", "standard"),
@@ -223,6 +225,7 @@ _RULES: List[_Rule] = [
     _Rule("gentoo", rf"install-amd64-minimal-{DATE8}T\d{{6}}Z\.iso", "minimal"),
     _Rule("gentoo", rf"livegui-amd64-{DATE8}T\d{{6}}Z\.iso", "livegui"),
     _Rule("omarchy", rf"omarchy-{V}(?:-x86)?\.iso", "standard"),
+    _Rule("omarchy", rf"omarchy-{V}-aarch64\.iso", "standard-arm64"),
 
     # VEIM's own name for it: upstream's is the same for every build.
     _Rule("bazzite", rf"(?P<f>bazzite(?:-deck)?(?:-gnome)?(?:-nvidia(?:-open)?)?)-stable-live-{DATE8}-amd64\.iso",

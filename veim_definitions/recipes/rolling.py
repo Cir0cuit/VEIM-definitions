@@ -1,6 +1,6 @@
 import re
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
+    ARM64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
 from veim_definitions.common import log
 
 
@@ -131,8 +131,10 @@ class OmarchyRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("standard", "Standard"),
     ]
+    ARM64_FLAVORS = ("standard",)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        _, cpu = self.edition_for(flavor_id)
         session = self.get_session()
         try:
             page = session.get("https://omarchy.org/", timeout=25)
@@ -141,9 +143,10 @@ class OmarchyRecipe(DistroRecipe):
             log.warning(f"[Omarchy] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not read omarchy.org ({e})")
 
-        # omarchy-4.5.0-x86.iso since 4.5; omarchy-4.0.4.iso before. The aarch64
-        # build is not offered.
-        found = re.findall(r'(https://[^\s"\'<>]*/omarchy-(\d+(?:\.\d+)*)(?:-x86)?\.iso)', page.text)
+        # omarchy-4.5.0-x86.iso since 4.5; omarchy-4.0.4.iso before. The
+        # "-snapdragon" image is for those laptops alone.
+        built_for = "-aarch64" if cpu is ARM64 else "(?:-x86)?"
+        found = re.findall(rf'(https://[^\s"\'<>]*/omarchy-(\d+(?:\.\d+)*){built_for}\.iso)', page.text)
         if not found:
             raise ScrapeError(self.name, "no current release listed on omarchy.org")
         url, ver = max(found, key=lambda pair: version_key(pair[1]))

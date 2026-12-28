@@ -12,12 +12,13 @@ import pytest
 
 from veim_definitions.common import ARM64, ARM64_SUFFIX, KNOWS_ARM64, X86_64, ScrapeError
 from veim_definitions.iso_identity import identify
-from tests.freshness import Resp, assert_newest, assert_no_fallback, identifies_as, use
+from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, identifies_as, use
 
-# Entry -> (part of an x86-64 URL, what the ARM64 one has there).
+# Entry -> (part of an x86-64 URL or name, what the ARM64 one has there).
 ELSEWHERE = {
     "ubuntu": [("https://releases.ubuntu.com/", "https://cdimage.ubuntu.com/releases/")],
     "ubuntu_lts": [("https://releases.ubuntu.com/", "https://cdimage.ubuntu.com/releases/")],
+    "omarchy": [("-x86.iso", "-aarch64.iso"), ("omarchy-4.0.9.iso", "omarchy-4.0.9-aarch64.iso")],
     "opensuse": [("opensuse.org/tumbleweed/", "opensuse.org/ports/aarch64/tumbleweed/")],
 }
 # Entry -> what an ARM64 URL has at its end, for those with the first part.
@@ -59,7 +60,7 @@ def _for_arm64(key, case):
     if "keep_order" in extra:
         extra["keep_order"] = tuple(url(u) for u in extra["keep_order"])
     return dataclasses.replace(
-        case, flavor=case.flavor + ARM64_SUFFIX, filename=_swap(case.filename or "", X86_64, ARM64),
+        case, flavor=case.flavor + ARM64_SUFFIX, filename=change(case.filename or ""),
         pages={url(u): _page(p, change) for u, p in case.pages.items()},
         newest_urls=tuple(url(u) for u in case.newest_urls), extra=extra)
 
@@ -113,3 +114,35 @@ def test_one_processors_image_is_never_given_for_the_other(monkeypatch, key, cls
         recipe, _ = use(monkeypatch, cls(), pages)
         with pytest.raises(ScrapeError):
             recipe.fetch_download_info(asked.flavor)
+
+
+# ------------------------------------------------------------------ Devuan
+
+DEV_TREE = "https://pkgmaster.devuan.org/devuan/dists/excalibur/main/installer-arm64/"
+DEV_BUILD = DEV_TREE + "20260110%2Bdeb13u10devuan1/images/"
+
+
+def _devuan():
+    from tests.test_freshness_ubuntu import DEV, DEV_PAGES, _listing
+    pages = {**DEV_PAGES,
+             # u9 is a later letter than u10; "current" is a label.
+             DEV_TREE: _listing("../", "20250803%2Bdeb13u9devuan1/", "20260110%2Bdeb13u10devuan1/",
+                                "20250803%2Bdeb13u8devuan1/", "current/"),
+             DEV_BUILD + "netboot/": _listing("../", "gtk/", "mini.iso", "netboot.tar.gz"),
+             DEV_BUILD + "SHA256SUMS": f"{'b' * 64}  ./netboot/gtk/mini.iso\n{'a' * 64}  ./netboot/mini.iso\n"}
+    return Case(pages, "netboot-arm64", "20260110-deb13u10devuan1",
+                "devuan_excalibur_20260110-deb13u10devuan1_arm64_netboot.iso",
+                newest_urls=(DEV, DEV_TREE, DEV_BUILD + "netboot/"))
+
+
+def test_devuans_installer_is_the_newest_build_of_the_current_release(monkeypatch):
+    from veim_definitions.recipes.debian_family import DevuanRecipe
+    case = _devuan()
+    assert_newest(monkeypatch, DevuanRecipe, case)
+    assert_no_fallback(monkeypatch, DevuanRecipe, case)
+    recipe, _ = use(monkeypatch, DevuanRecipe(), case.pages)
+    info = recipe.fetch_download_info(case.flavor)
+    assert info.sha256 == "a" * 64, "not the graphical image's"
+    assert info.url == DEV_BUILD + "netboot/mini.iso"
+    if KNOWS_ARM64:
+        assert identifies_as(identify(info.filename), "devuan", case.flavor, case.newest)

@@ -343,6 +343,10 @@ FOR_ARM64 = [
     ("openSUSE-MicroOS-DVD-aarch64-Snapshot20261223-Media.iso", "opensuse", "microos-arm64", "20261223"),
     ("Leap-16.1-Immutable.aarch64-Base-SelfInstall-Build4.15.iso", "opensuse_leap",
      "leap-immutable-arm64", "16.1 (Build 4.15)"),
+    ("void-live-aarch64-musl-20250202-xfce.iso", "void", "musl-xfce-arm64", "20250202"),
+    ("install-arm64-minimal-20261227T234611Z.iso", "gentoo", "minimal-arm64", "20261227"),
+    ("nixos-minimal-26.11.3810.c0e0185d28c3-aarch64-linux.iso", "nixos", "minimal-arm64", "26.11.3810"),
+    ("omarchy-4.6.3-aarch64.iso", "omarchy", "standard-arm64", "4.6.3"),
 ]
 
 
