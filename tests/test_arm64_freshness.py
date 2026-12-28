@@ -14,13 +14,17 @@ from veim_definitions.common import ARM64, ARM64_SUFFIX, KNOWS_ARM64, X86_64, Sc
 from veim_definitions.iso_identity import identify
 from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, identifies_as, use
 
-# Entry -> (part of an x86-64 URL or name, what the ARM64 one has there).
+# Entry -> (what comes of an x86-64 URL or name when only the processor in it
+# is exchanged, what the project has there).
 ELSEWHERE = {
     "ubuntu": [("https://releases.ubuntu.com/", "https://cdimage.ubuntu.com/releases/")],
     "ubuntu_lts": [("https://releases.ubuntu.com/", "https://cdimage.ubuntu.com/releases/")],
     "omarchy": [("-x86.iso", "-aarch64.iso"), ("omarchy-4.0.9.iso", "omarchy-4.0.9-aarch64.iso")],
     # Its x86-64 images do not name a processor.
     "proxmox": [(f"proxmox-ve_{v}-1.iso", f"proxmox-ve_{v}-1-arm64.iso") for v in ("8.4", "9.9", "9.10")],
+    "freebsd": [("releases/arm64/arm64/", "releases/arm64/aarch64/"),
+                ("-RELEASE-arm64", "-RELEASE-arm64-aarch64")],
+    "oracle": [("-aarch64-boot.iso", "-aarch64-boot-uek.iso")],
     "opensuse": [("opensuse.org/tumbleweed/", "opensuse.org/ports/aarch64/tumbleweed/")],
 }
 # Entry -> what an ARM64 URL has at its end, for those with the first part.

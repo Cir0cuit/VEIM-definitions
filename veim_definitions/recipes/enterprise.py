@@ -7,7 +7,7 @@ import re
 from typing import List
 
 from veim_definitions.common import (
-    ARM64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
+    ARM64, X86_64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
 from veim_definitions.common import log
 
 
@@ -170,24 +170,30 @@ class FreeBSDRecipe(DistroRecipe):
         FlavorInfo("dvd1", "Installer with packages (dvd1)"),
         FlavorInfo("bootonly", "Net Install (bootonly)"),
     ]
+    ARM64_FLAVORS = ("disc1", "dvd1", "bootonly")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in ("disc1", "dvd1", "bootonly"):
+        edition, cpu = self.edition_for(flavor_id)
+        if edition not in ("disc1", "dvd1", "bootonly"):
             raise ScrapeError(self.name, f"unknown FreeBSD image {flavor_id!r}")
+        # FreeBSD names the machine, and beside it the processor where they differ.
+        root, arch = self.ROOT, cpu.deb
+        if cpu is ARM64:
+            root, arch = root.replace("amd64/amd64", "arm64/aarch64"), "arm64-aarch64"
         session = self.get_session()
         try:
-            releases = sorted({h.strip("/") for h in _hrefs(session, self.ROOT)
+            releases = sorted({h.strip("/") for h in _hrefs(session, root)
                                if re.fullmatch(r'\d+\.\d+/', h)}, key=version_key, reverse=True)
             for release in releases:
                 # A directory appears for a release while it is still BETA or
                 # RC; only "-RELEASE-" images count.
-                fname = f"FreeBSD-{release}-RELEASE-amd64-{flavor_id}.iso"
-                if fname not in _hrefs(session, f"{self.ROOT}{release}/"):
+                fname = f"FreeBSD-{release}-RELEASE-{arch}-{edition}.iso"
+                if fname not in _hrefs(session, f"{root}{release}/"):
                     continue
                 sha256 = published_sha256(
-                    session, f"{self.ROOT}{release}/CHECKSUM.SHA256-FreeBSD-{release}-RELEASE-amd64",
+                    session, f"{root}{release}/CHECKSUM.SHA256-FreeBSD-{release}-RELEASE-{arch}",
                     fname, self.name)
-                return DownloadInfo(version=release, url=f"{self.ROOT}{release}/{fname}",
+                return DownloadInfo(version=release, url=f"{root}{release}/{fname}",
                                     filename=fname, sha256=sha256)
         except Exception as e:
             log.warning(f"[FreeBSD] Scrape error: {e}")
@@ -229,21 +235,25 @@ class OracleLinuxRecipe(DistroRecipe):
         FlavorInfo("dvd", "Full DVD"),
         FlavorInfo("boot", "Boot"),
     ]
+    ARM64_FLAVORS = ("dvd", "boot")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in ("dvd", "boot"):
+        edition, cpu = self.edition_for(flavor_id)
+        if edition not in ("dvd", "boot"):
             raise ScrapeError(self.name, f"unknown Oracle Linux image {flavor_id!r}")
+        # For ARM64 there is one Boot image, with Oracle's own kernel.
+        kind = "boot-uek" if cpu is ARM64 and edition == "boot" else edition
         session = self.get_session()
         try:
             r = session.get("https://yum.oracle.com/oracle-linux-isos.html", timeout=20)
             r.raise_for_status()
             found = re.findall(
-                rf'(https://yum\.oracle\.com/[^"\s]+/(OracleLinux-R(\d+)-U(\d+)-x86_64-{flavor_id}\.iso))', r.text)
+                rf'(https://yum\.oracle\.com/[^"\s]+/(OracleLinux-R(\d+)-U(\d+)-{cpu.rpm}-{kind}\.iso))', r.text)
         except Exception as e:
             log.warning(f"[Oracle Linux] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not read yum.oracle.com ({e})")
         if not found:
-            raise ScrapeError(self.name, f"yum.oracle.com listed no x86_64 {flavor_id} image")
+            raise ScrapeError(self.name, f"yum.oracle.com listed no {cpu.rpm} {edition} image")
 
         url, fname, release, update = max(found, key=lambda f: (int(f[2]), int(f[3])))
         return DownloadInfo(version=f"{release}.{update}", url=url, filename=fname)
@@ -303,6 +313,7 @@ class CentOSStreamRecipe(DistroRecipe):
         FlavorInfo("max-live", "MAX Live"),
         FlavorInfo("min-live", "MIN Live"),
     ]
+    ARM64_FLAVORS = ("dvd", "boot", "gnome-live", "kde-live", "max-live", "min-live")
 
     # The Alternative Images SIG's live ISOs, by the edition their name carries.
     LIVE = {"gnome-live": "GNOME", "kde-live": "KDE", "max-live": "MAX", "min-live": "MIN"}
@@ -314,19 +325,20 @@ class CentOSStreamRecipe(DistroRecipe):
         return max(streams)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id in self.LIVE:
-            return self._live(self.LIVE[flavor_id])
-        if flavor_id not in ("dvd", "boot"):
+        image, cpu = self.edition_for(flavor_id)
+        if image in self.LIVE:
+            return self._live(self.LIVE[image], cpu.rpm)
+        if image not in ("dvd", "boot"):
             raise ScrapeError(self.name, f"unknown CentOS Stream image {flavor_id!r}")
-        kind = "dvd1" if flavor_id == "dvd" else "boot"
+        kind = "dvd1" if image == "dvd" else "boot"
         session = self.get_session()
         try:
             stream = self._newest_stream(session)
-            iso_dir = f"{self.ROOT}{stream}-stream/BaseOS/x86_64/iso/"
+            iso_dir = f"{self.ROOT}{stream}-stream/BaseOS/{cpu.rpm}/iso/"
             listing = session.get(iso_dir, timeout=20)
             listing.raise_for_status()
             # The dated composes, never the "-latest-" alias beside them.
-            found = re.findall(rf'(CentOS-Stream-{stream}-(\d{{8}}\.\d+)-x86_64-{kind}\.iso)"', listing.text)
+            found = re.findall(rf'(CentOS-Stream-{stream}-(\d{{8}}\.\d+)-{cpu.rpm}-{kind}\.iso)"', listing.text)
         except ScrapeError:
             raise
         except Exception as e:
@@ -339,15 +351,15 @@ class CentOSStreamRecipe(DistroRecipe):
         return DownloadInfo(version=f"{stream} ({compose})", url=iso_dir + fname, filename=fname,
                             sha256=published_sha256(session, f"{iso_dir}{fname}.SHA256SUM", fname, self.name))
 
-    def _live(self, edition: str) -> DownloadInfo:
+    def _live(self, edition: str, arch: str) -> DownloadInfo:
         """The newest live ISO of `edition` for the newest stream. The SIG
         rebuilds each edition on its own (MIN trailed the others by months),
         so it is the newest build of that edition, not of the folder."""
         session = self.get_session()
         try:
             stream = self._newest_stream(session)
-            live_dir = f"{self.ROOT}SIGs/{stream}-stream/altimages/images/live/x86_64/"
-            pattern = re.compile(rf'CentOS-Stream-Image-{edition}-Live\.x86_64-{stream}-(\d{{12}})\.iso')
+            live_dir = f"{self.ROOT}SIGs/{stream}-stream/altimages/images/live/{arch}/"
+            pattern = re.compile(rf'CentOS-Stream-Image-{edition}-Live\.{arch}-{stream}-(\d{{12}})\.iso')
             found = []
             for href in _hrefs(session, live_dir):
                 m = pattern.fullmatch(href)
@@ -436,6 +448,8 @@ class OpenEulerRecipe(DistroRecipe):
         FlavorInfo("edge", "Edge (LTS)"),
         FlavorInfo("embedded", "Embedded (UEFI)"),  # its only boot loader is EFI/BOOT/BOOTX64.EFI
     ]
+    # Embedded for ARM64 is built for boards and for QEMU.
+    ARM64_FLAVORS = ("lts", "lts-netinst", "innovation", "innovation-netinst", "devstation", "edge")
 
     # flavor -> (from the LTS line, folder in the release, name after "openEuler-<release>").
     # DevStation moved into ISO/ with 26.09, which is also the first release
@@ -462,9 +476,12 @@ class OpenEulerRecipe(DistroRecipe):
         return numbers + (int(sp.group(1)) if sp else 0,)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in self.IMAGES:
+        edition, cpu = self.edition_for(flavor_id)
+        if edition not in self.IMAGES:
             raise ScrapeError(self.name, f"unknown openEuler image {flavor_id!r}")
-        want_lts, folder, suffix = self.IMAGES[flavor_id]
+        want_lts, folder, suffix = self.IMAGES[edition]
+        if cpu is ARM64:
+            folder, suffix = (s.replace(X86_64.rpm, cpu.rpm) for s in (folder, suffix))
         session = self.get_session()
         try:
             releases = {h.strip("/") for h in _hrefs(session, self.ROOT)

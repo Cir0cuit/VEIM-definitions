@@ -271,7 +271,7 @@ LEFT_ALONE = [
     "Zorin-OS-17-Lite-Beta-64-bit.iso",             # a beta
     "FreeBSD-15.2-BETA1-amd64-disc1.iso",
     "CentOS-Stream-10-latest-x86_64-dvd1.iso",
-    "CentOS-Stream-Image-GNOME-Live.aarch64-10-202608080808.iso",  # not x86_64
+    "CentOS-Stream-Image-GNOME-Live.ppc64le-10-202608080808.iso",  # another architecture
     "CentOS-Stream-Image-XFCE-Live.x86_64-9-202608080808.iso",     # an edition the catalog does not offer
     "metal-amd64.iso",                              # Talos, under the name that says nothing
     "xcp-ng-8.3.0-rc1.iso",                         # a release candidate
@@ -352,6 +352,12 @@ FOR_ARM64 = [
     ("Rocky-10.3-aarch64-dvd1.iso", "rocky", "dvd-arm64", "10.3"),
     ("Rocky-10.3-Workstation-Lite-aarch64.iso", "rocky", "workstation-lite-arm64", "10.3"),
     ("proxmox-ve_9.3-1-arm64.iso", "proxmox", "installer-arm64", "9.3-1"),
+    ("FreeBSD-15.2-RELEASE-arm64-aarch64-disc1.iso", "freebsd", "disc1-arm64", "15.2"),
+    ("OracleLinux-R10-U3-aarch64-boot-uek.iso", "oracle", "boot-arm64", "10.3"),
+    ("CentOS-Stream-10-20261215.0-aarch64-dvd1.iso", "centos", "dvd-arm64", "10 (20261215.0)"),
+    ("CentOS-Stream-Image-MIN-Live.aarch64-10-202510080808.iso", "centos", "min-live-arm64",
+     "10 (202510080808)"),
+    ("openEuler-24.03-LTS-SP4-netinst-aarch64-dvd.iso", "openeuler", "lts-netinst-arm64", "24.03-LTS-SP4"),
     ("omarchy-4.6.3-aarch64.iso", "omarchy", "standard-arm64", "4.6.3"),
 ]
 
