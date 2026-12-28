@@ -96,6 +96,23 @@ only reads a pointer the project publishes (a GitHub "latest" release, a fixed
 `latest.iso`) goes in `EXEMPT` with the reason instead. `test_freshness_meta.py`
 fails until every catalog entry is in one or the other.
 
+### Images for ARM64
+
+An edition the project also builds for ARM64 is listed in the recipe's
+`ARM64_FLAVORS`, and becomes an edition of its own with the id `<id>-arm64`.
+`edition_for(flavor_id)` takes that apart into the edition and the processor's
+spelling: `cpu.deb` is `amd64` or `arm64`, `cpu.rpm` is `x86_64` or `aarch64`.
+Put it where the recipe names the processor.
+
+- It has to be an ISO (or `.efi`) that starts on any ARM64 computer with UEFI:
+  `EFI/BOOT/BOOTAA64.EFI` is in it. Images for one board do not qualify.
+- `iso_identity.py` reads its filename by the x86-64 rule. A name that differs
+  in more than the processor gets a rule of its own.
+- `tests/test_arm64_freshness.py` reads the x86-64 `Case` again for ARM64. What
+  the project does differently there goes into its `ELSEWHERE`.
+- VEIM 1.3.0 cannot tell the two apart and is shown no ARM64 edition
+  (`KNOWS_ARM64` in `common.py`), so `MIN_APP` stays as it is.
+
 Every entry needs a logo. VEIM ships its logos rather than fetching them, so
 a new entry gets one two ways: here, for the VEIMs already installed, and in
 VEIM, for its next release. In the VEIM checkout add an entry to `ICON_URLS` in
