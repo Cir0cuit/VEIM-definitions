@@ -7,6 +7,7 @@ re-exported here, so a recipe imports everything it needs from this module.
 Everything else lives here, so that a mirror that starts refusing VEIM's
 User-Agent is fixed with a definitions update rather than a VEIM release.
 """
+import functools
 from html.parser import HTMLParser
 from typing import Dict, List, NamedTuple, Tuple, Union
 import re
@@ -44,13 +45,6 @@ class Cpu(NamedTuple):
 
 
 X86_64, ARM64 = Cpu("amd64", "x86_64"), Cpu("arm64", "aarch64")
-
-
-def split_arch(flavor_id: str) -> Tuple[str, Cpu]:
-    """("desktop", ARM64) for "desktop-arm64": the edition, and for what."""
-    if flavor_id.endswith(ARM64_SUFFIX):
-        return flavor_id[:-len(ARM64_SUFFIX)], ARM64
-    return flavor_id, X86_64
 
 
 def _refuse_server_errors(response, *args, **kwargs):
@@ -161,8 +155,23 @@ class DistroRecipe(recipe_base.DistroRecipe):
     # The ids in FLAVORS the project also builds for ARM64, or id -> name for
     # what is called something else there, or exists only there. Each becomes
     # an edition of its own, "<id>-arm64", which fetch_download_info takes
-    # apart again with split_arch(); iso_identity.py reads their filenames.
+    # apart again with edition_for(); iso_identity.py reads their filenames.
     ARM64_FLAVORS: Union[Tuple[str, ...], Dict[str, str]] = ()
+
+    def __init_subclass__(cls, **kwargs):
+        """Every recipe refuses an ARM64 edition it does not have before it
+        looks for anything: many answer an id they do not know with their
+        main image, which is the x86-64 one."""
+        super().__init_subclass__(**kwargs)
+        fetch = cls.__dict__.get("fetch_download_info")
+        if fetch is None:
+            return
+
+        @functools.wraps(fetch)
+        def checked(self, flavor_id: str) -> DownloadInfo:
+            self.edition_for(flavor_id)
+            return fetch(self, flavor_id)
+        cls.fetch_download_info = checked
 
     def x86_flavors(self) -> List[FlavorInfo]:
         return list(self.FLAVORS)
@@ -175,6 +184,20 @@ class DistroRecipe(recipe_base.DistroRecipe):
         if isinstance(self.ARM64_FLAVORS, dict):
             names.update(self.ARM64_FLAVORS)
         return [FlavorInfo(i + ARM64_SUFFIX, names[i], arch="arm64") for i in self.ARM64_FLAVORS]
+
+    def edition_for(self, flavor_id: str) -> Tuple[str, Cpu]:
+        """("desktop", ARM64) for "desktop-arm64": the edition, and for what.
+
+        Answered for a VEIM that is not shown it too: a newer one may have put
+        it on the drive. One the recipe does not have is refused, or its row
+        would be offered the x86-64 image as an update.
+        """
+        if not flavor_id.endswith(ARM64_SUFFIX):
+            return flavor_id, X86_64
+        edition = flavor_id[:-len(ARM64_SUFFIX)]
+        if edition not in self.ARM64_FLAVORS:
+            raise ScrapeError(self.name, f"there is no {edition} image for ARM64")
+        return edition, ARM64
 
     def get_flavors(self) -> List[FlavorInfo]:
         return self.x86_flavors() + self.arm64_flavors()

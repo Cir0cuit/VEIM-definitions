@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urljoin
 from veim_definitions.common import (
-    KNOWS_ARM64, SOURCEFORGE_PATHS, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
+    KNOWS_ARM64, SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
     published_sha256, sha256_in, sourceforge_rss, version_key)
 from veim_definitions.common import log
 
@@ -189,6 +189,9 @@ class NetbootRecipe(DistroRecipe):
                     FlavorInfo("sb-arm64", "Secure Boot ARM64 ISO")]
         return [FlavorInfo("arm64", "UEFI (.efi)", arch="arm64"),
                 FlavorInfo("sb-arm64", "Secure Boot ISO", arch="arm64")]
+
+    def edition_for(self, flavor_id: str):
+        return flavor_id, X86_64        # _ASSET below names them all
 
     # flavor -> the part of upstream's name between "netboot.xyz" and the extension
     _ASSET = {"standard": ("", ".iso"), "sb": ("-sb", ".iso"), "efi": ("", ".efi"),
