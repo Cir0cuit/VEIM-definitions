@@ -26,10 +26,11 @@ class KaliRecipe(DistroRecipe):
         FlavorInfo("netinst", "Net Install"),
         FlavorInfo("purple", "Kali Purple"),
     ]
+    ARM64_FLAVORS = ("installer", "netinst")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
-        target = flavor_id.lower()
+        target, cpu = self.edition_for(flavor_id.lower())
         image = self.IMAGES.get(target)
         if image is None:
             raise ScrapeError(self.name, f"unknown Kali image {flavor_id!r}")
@@ -46,7 +47,7 @@ class KaliRecipe(DistroRecipe):
 
         # The whole name. Matching on a word in it served the installer for
         # "live", and would take "installer-everything" for "installer".
-        pattern = re.compile(rf'kali-linux-(\d{{4}}\.\d+[a-z]?)-{re.escape(image)}-amd64\.iso')
+        pattern = re.compile(rf'kali-linux-(\d{{4}}\.\d+[a-z]?)-{re.escape(image)}-{cpu.deb}\.iso')
         found = [m for m in map(pattern.fullmatch, hrefs(r.text)) if m]
         if not found:
             raise ScrapeError(self.name, f"no current {target} image listed on cdimage.kali.org")
@@ -81,14 +82,15 @@ class ParrotRecipe(DistroRecipe):
         FlavorInfo("lxqt", "LXQt"),
         FlavorInfo("mate", "MATE"),
     ]
+    ARM64_FLAVORS = ("security", "home")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
-        target = flavor_id.lower()
+        target, cpu = self.edition_for(flavor_id.lower())
         image = self.IMAGES.get(target)
         if image is None:
             raise ScrapeError(self.name, f"unknown Parrot edition {flavor_id!r}")
-        pattern = re.compile(rf'Parrot-{re.escape(image)}-(\d+(?:\.\d+)*)_amd64\.iso')
+        pattern = re.compile(rf'Parrot-{re.escape(image)}-(\d+(?:\.\d+)*)_{cpu.deb}\.iso')
 
         try:
             r = session.get(self.BASE, timeout=10)

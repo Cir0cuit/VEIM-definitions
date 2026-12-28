@@ -1,8 +1,7 @@
 import re
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs,
-    published_sha256,
-    sourceforge_rss, version_key)
+    SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
+    published_sha256, sourceforge_rss, version_key)
 from veim_definitions.common import log
 
 
@@ -393,6 +392,7 @@ class AlmaLinuxRecipe(DistroRecipe):
         FlavorInfo("minimal-v2", "Minimal (x86_64_v2)"),
         FlavorInfo("boot-v2", "Boot (x86_64_v2)"),
     ]
+    ARM64_FLAVORS = ("minimal", "dvd", "boot", "live-gnome", "live-kde")
 
     ROOT = "https://repo.almalinux.org/almalinux/"
 
@@ -410,9 +410,10 @@ class AlmaLinuxRecipe(DistroRecipe):
     }
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in self.IMAGES:
+        edition, cpu = self.edition_for(flavor_id)
+        if edition not in self.IMAGES:
             raise ScrapeError(self.name, f"unknown flavor {flavor_id}")
-        subdir, suffix = self.IMAGES[flavor_id]
+        subdir, suffix = (s.replace(X86_64.rpm, cpu.rpm) for s in self.IMAGES[edition])
         session = self.get_session()
         # The repo root lists every series (8, 9, 10, plus point releases);
         # discover the newest major rather than pinning one.

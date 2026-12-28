@@ -279,6 +279,7 @@ _RULES: List[_Rule] = [
                      r"_(?P<v>\d+\.\d+-\d+)\.iso",
           {"ve": "installer", "backup-server": "backup-server", "mail-gateway": "mail-gateway",
            "datacenter-manager": "datacenter-manager"}),
+    _Rule("proxmox", r"proxmox-ve_(?P<v>\d+\.\d+-\d+)-arm64\.iso", "installer-arm64"),
     _Rule("gparted", r"gparted-live-(?P<v>\d+(?:\.\d+)*-\d+)-amd64\.iso", "standard"),
     _Rule("rescuezilla", rf"rescuezilla-{V}-64bit\.[a-z]+\.iso", "standard"),
     # The version is the release tag, v2025.11_31_x86-64_0.42, which the

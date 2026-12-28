@@ -19,6 +19,8 @@ ELSEWHERE = {
     "ubuntu": [("https://releases.ubuntu.com/", "https://cdimage.ubuntu.com/releases/")],
     "ubuntu_lts": [("https://releases.ubuntu.com/", "https://cdimage.ubuntu.com/releases/")],
     "omarchy": [("-x86.iso", "-aarch64.iso"), ("omarchy-4.0.9.iso", "omarchy-4.0.9-aarch64.iso")],
+    # Its x86-64 images do not name a processor.
+    "proxmox": [(f"proxmox-ve_{v}-1.iso", f"proxmox-ve_{v}-1-arm64.iso") for v in ("8.4", "9.9", "9.10")],
     "opensuse": [("opensuse.org/tumbleweed/", "opensuse.org/ports/aarch64/tumbleweed/")],
 }
 # Entry -> what an ARM64 URL has at its end, for those with the first part.

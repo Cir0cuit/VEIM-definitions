@@ -346,6 +346,12 @@ FOR_ARM64 = [
     ("void-live-aarch64-musl-20250202-xfce.iso", "void", "musl-xfce-arm64", "20250202"),
     ("install-arm64-minimal-20261227T234611Z.iso", "gentoo", "minimal-arm64", "20261227"),
     ("nixos-minimal-26.11.3810.c0e0185d28c3-aarch64-linux.iso", "nixos", "minimal-arm64", "26.11.3810"),
+    ("kali-linux-2026.4-installer-netinst-arm64.iso", "kali", "netinst-arm64", "2026.4"),
+    ("Parrot-home-7.5_arm64.iso", "parrot", "home-arm64", "7.5"),
+    ("AlmaLinux-10.3-aarch64-Live-KDE.iso", "almalinux", "live-kde-arm64", "10.3"),
+    ("Rocky-10.3-aarch64-dvd1.iso", "rocky", "dvd-arm64", "10.3"),
+    ("Rocky-10.3-Workstation-Lite-aarch64.iso", "rocky", "workstation-lite-arm64", "10.3"),
+    ("proxmox-ve_9.3-1-arm64.iso", "proxmox", "installer-arm64", "9.3-1"),
     ("omarchy-4.6.3-aarch64.iso", "omarchy", "standard-arm64", "4.6.3"),
 ]
 

@@ -7,7 +7,7 @@ import re
 from typing import List
 
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
+    ARM64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
 from veim_definitions.common import log
 
 
@@ -33,16 +33,18 @@ class RockyLinuxRecipe(DistroRecipe):
         FlavorInfo("workstation-lite", "Live Workstation Lite"),
         FlavorInfo("kde", "Live KDE"),
     ]
+    ARM64_FLAVORS = ("dvd", "minimal", "boot", "workstation", "workstation-lite", "kde")
 
     # flavor -> the desktop in a live image's name. Live images have a tree
     # of their own, and name the desktop before the architecture.
     LIVE = {"workstation": "Workstation", "workstation-lite": "Workstation-Lite", "kde": "KDE"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id in ("dvd", "minimal", "boot"):
-            tree, tail = "isos", rf"x86_64-{flavor_id}\d?"
-        elif flavor_id in self.LIVE:
-            tree, tail = "live", rf"{self.LIVE[flavor_id]}-x86_64"
+        edition, cpu = self.edition_for(flavor_id)
+        if edition in ("dvd", "minimal", "boot"):
+            tree, tail = "isos", rf"{cpu.rpm}-{edition}\d?"
+        elif edition in self.LIVE:
+            tree, tail = "live", rf"{self.LIVE[edition]}-{cpu.rpm}"
         else:
             raise ScrapeError(self.name, f"unknown Rocky image {flavor_id!r}")
 
@@ -59,7 +61,7 @@ class RockyLinuxRecipe(DistroRecipe):
             # Only the newest major: when its images cannot be listed, an
             # older major's point release is not the current one.
             major = max(majors)
-            iso_dir = f"{self.ROOT}{major}/{tree}/x86_64/"
+            iso_dir = f"{self.ROOT}{major}/{tree}/{cpu.rpm}/"
             listing = session.get(iso_dir, timeout=20)
             listing.raise_for_status()
             # The point release by name ("Rocky-10.2-..."), never the
@@ -102,9 +104,13 @@ class ProxmoxRecipe(DistroRecipe):
         FlavorInfo("mail-gateway", "Mail Gateway"),
         FlavorInfo("datacenter-manager", "Datacenter Manager"),
     ]
+    ARM64_FLAVORS = ("installer",)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        product = self.PRODUCTS.get(flavor_id)
+        edition, cpu = self.edition_for(flavor_id)
+        product = self.PRODUCTS.get(edition)
+        # Only the ARM64 images name their processor.
+        built_for = f"-{cpu.deb}" if cpu is ARM64 else ""
         if product is None:
             raise ScrapeError(self.name, f"unknown Proxmox product {flavor_id!r}")
 
@@ -113,7 +119,7 @@ class ProxmoxRecipe(DistroRecipe):
         try:
             listing = session.get(base, timeout=20)
             listing.raise_for_status()
-            found = re.findall(rf'({re.escape(product)}_(\d+\.\d+-\d+)\.iso)', listing.text)
+            found = re.findall(rf'({re.escape(product)}_(\d+\.\d+-\d+){built_for}\.iso)', listing.text)
             if found:
                 fname, ver = max(found, key=lambda pair: version_key(pair[1]))
                 return DownloadInfo(version=ver, url=base + fname, filename=fname,
