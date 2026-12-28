@@ -8,7 +8,7 @@ Everything else lives here, so that a mirror that starts refusing VEIM's
 User-Agent is fixed with a definitions update rather than a VEIM release.
 """
 from html.parser import HTMLParser
-from typing import List
+from typing import Dict, List, NamedTuple, Tuple, Union
 import re
 import requests
 from requests.adapters import HTTPAdapter
@@ -29,6 +29,28 @@ BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:130.0) Gecko/20100101
 
 # The path of each file a SourceForge RSS feed lists, newest first.
 SOURCEFORGE_PATHS = r'<title><!\[CDATA\[(/[^\]]+)\]\]></title>'
+
+
+# VEIM lists editions by processor since FlavorInfo has an `arch`. One before
+# that would show every ARM64 image among the x86-64 ones, so it gets none.
+KNOWS_ARM64 = "arch" in recipe_base.FlavorInfo.__dataclass_fields__
+ARM64_SUFFIX = "-arm64"
+
+
+class Cpu(NamedTuple):
+    """How projects spell a processor in names and paths."""
+    deb: str        # as Debian does, and most who build on it
+    rpm: str        # as the kernel does: Fedora, Alpine and most others
+
+
+X86_64, ARM64 = Cpu("amd64", "x86_64"), Cpu("arm64", "aarch64")
+
+
+def split_arch(flavor_id: str) -> Tuple[str, Cpu]:
+    """("desktop", ARM64) for "desktop-arm64": the edition, and for what."""
+    if flavor_id.endswith(ARM64_SUFFIX):
+        return flavor_id[:-len(ARM64_SUFFIX)], ARM64
+    return flavor_id, X86_64
 
 
 def _refuse_server_errors(response, *args, **kwargs):
@@ -135,6 +157,27 @@ def published_sha256(session, url: str, filename: str, who: str, headers: dict =
 
 class DistroRecipe(recipe_base.DistroRecipe):
     """The contract's recipe, with the means to read release pages."""
+
+    # The ids in FLAVORS the project also builds for ARM64, or id -> name for
+    # what is called something else there, or exists only there. Each becomes
+    # an edition of its own, "<id>-arm64", which fetch_download_info takes
+    # apart again with split_arch(); iso_identity.py reads their filenames.
+    ARM64_FLAVORS: Union[Tuple[str, ...], Dict[str, str]] = ()
+
+    def x86_flavors(self) -> List[FlavorInfo]:
+        return list(self.FLAVORS)
+
+    def arm64_flavors(self) -> List[FlavorInfo]:
+        """The ARM64 editions this VEIM can show: none before it knew of them."""
+        if not KNOWS_ARM64:
+            return []
+        names = {f.id: f.name for f in self.x86_flavors()}
+        if isinstance(self.ARM64_FLAVORS, dict):
+            names.update(self.ARM64_FLAVORS)
+        return [FlavorInfo(i + ARM64_SUFFIX, names[i], arch="arm64") for i in self.ARM64_FLAVORS]
+
+    def get_flavors(self) -> List[FlavorInfo]:
+        return self.x86_flavors() + self.arm64_flavors()
 
     def get_session(self) -> requests.Session:
         """A session for reading release pages.

@@ -19,11 +19,16 @@ netboot.xyz, Arch's iPXE image), the rule reads VEIM's name instead.
 
 Not every image is an ISO - netboot.xyz and Arch also ship bare .efi files,
 which Ventoy boots too - so each rule spells out its own extension.
+
+An image for ARM64 is named as its x86-64 one with "arm64" for "amd64", or
+"aarch64" for "x86_64", so the rules are written for x86-64 only and read both
+ways. One that is named differently has a rule of its own.
 """
 import re
 from typing import Callable, Dict, List, Optional, Union
 
-from veim_definitions.common import IsoIdentity, clean_version
+from veim_definitions.common import ARM64, ARM64_SUFFIX, X86_64, IsoIdentity, clean_version
+from veim_definitions.registry import registry
 
 
 Flavor = Union[str, Dict[str, str], Callable[[re.Match], str]]
@@ -344,12 +349,25 @@ _RULES: List[_Rule] = [
 ]
 
 
+# The editions for ARM64 there are, as (key, flavor id).
+_ARM64_EDITIONS = {(r.key, f.id) for r in registry.get_all_recipes() for f in r.arm64_flavors()}
+
+
 def identify(filename: str) -> Optional[IsoIdentity]:
     """What `filename` is, if it is named exactly like an official download."""
     for rule in _RULES:
         found = rule.match(filename)
-        if found:
+        if found and (not found.flavor_id.endswith(ARM64_SUFFIX)
+                      or (found.key, found.flavor_id) in _ARM64_EDITIONS):
             return found
+    for arm, x86 in zip(ARM64, X86_64):
+        as_x86 = re.sub(re.escape(arm), x86, filename, flags=re.IGNORECASE)
+        if as_x86 == filename:
+            continue
+        for rule in _RULES:
+            found = rule.match(as_x86)
+            if found and (found.key, found.flavor_id + ARM64_SUFFIX) in _ARM64_EDITIONS:
+                return IsoIdentity(found.key, found.flavor_id + ARM64_SUFFIX, found.version)
     return None
 
 
@@ -364,5 +382,8 @@ def known_flavors() -> Dict[str, set]:
             flavors = set(rule.flavor.values())
         else:
             flavors = set()
-        out.setdefault(rule.key, set()).update(flavors)
+        out.setdefault(rule.key, set()).update(
+            f for f in flavors if not f.endswith(ARM64_SUFFIX) or (rule.key, f) in _ARM64_EDITIONS)
+        out[rule.key].update(f + ARM64_SUFFIX for f in flavors
+                             if (rule.key, f + ARM64_SUFFIX) in _ARM64_EDITIONS)
     return out

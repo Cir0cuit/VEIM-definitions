@@ -140,16 +140,19 @@ def test_a_moved_flavor_is_offered_where_it_moved_to():
 def _row_title(recipe, flavor):
     """The title VEIM gives a row and its Ventoy boot-menu entry, as
     catalog_name in VEIM's src/ui/dashboard.py builds it (1.3.0): the project
-    name, then the edition's, unless the edition's already names the project."""
-    flavors = recipe.get_flavors()
-    if len(flavors) == 1:
-        return recipe.name
+    name, then the edition's, unless the edition's already names the project;
+    since VEIM knows ARM64 images, those say so at the end."""
+    arch = getattr(flavor, "arch", "x86_64")
+    label = " (ARM64)" if arch == "arm64" else ""
+    same = [f for f in recipe.get_flavors() if getattr(f, "arch", "x86_64") == arch]
+    if len(same) == 1:
+        return recipe.name + label
     project = getattr(recipe, "edition_prefix", recipe.name)
     name = flavor.name
     if (project.replace(" ", "").lower() in name.replace(" ", "").lower()
             or name.split()[0].lower() == project.split()[0].lower()):
-        return name
-    return f"{project} {name}"
+        return name + label
+    return f"{project} {name}{label}"
 
 
 # Upstream's own edition name: Tiny Core's smallest image is called "Core".

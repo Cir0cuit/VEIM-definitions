@@ -1,8 +1,8 @@
 import re
 from urllib.parse import urljoin
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs, published_sha256, sha256_in,
-    sourceforge_rss, version_key)
+    KNOWS_ARM64, SOURCEFORGE_PATHS, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
+    published_sha256, sha256_in, sourceforge_rss, version_key)
 from veim_definitions.common import log
 
 
@@ -178,10 +178,17 @@ class NetbootRecipe(DistroRecipe):
         FlavorInfo("sb", "Secure Boot ISO"),
         FlavorInfo("efi", "UEFI (.efi)"),
         FlavorInfo("snp", "UEFI SNP (.efi)"),
-        FlavorInfo("arm64", "ARM64 UEFI (.efi)"),
-        FlavorInfo("sb-arm64", "Secure Boot ARM64 ISO"),
         FlavorInfo("legacy", "Legacy ISO (no USB NIC drivers)"),
     ]
+
+    def arm64_flavors(self):
+        """In the catalog since before VEIM told processors apart, under these
+        ids, and so shown to every VEIM."""
+        if not KNOWS_ARM64:
+            return [FlavorInfo("arm64", "ARM64 UEFI (.efi)"),
+                    FlavorInfo("sb-arm64", "Secure Boot ARM64 ISO")]
+        return [FlavorInfo("arm64", "UEFI (.efi)", arch="arm64"),
+                FlavorInfo("sb-arm64", "Secure Boot ISO", arch="arm64")]
 
     # flavor -> the part of upstream's name between "netboot.xyz" and the extension
     _ASSET = {"standard": ("", ".iso"), "sb": ("-sb", ".iso"), "efi": ("", ".efi"),

@@ -41,7 +41,7 @@ class _FedoraFamily(DistroRecipe):
 
     IMAGES: Dict[str, _Image] = {}
 
-    def get_flavors(self) -> List[FlavorInfo]:
+    def x86_flavors(self) -> List[FlavorInfo]:
         return [FlavorInfo(fid, image.name) for fid, image in self.IMAGES.items()]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
