@@ -1,6 +1,6 @@
 """Fedora, as four catalog entries.
 
-Fedora publishes some forty x86_64 images. One selector holding all of them
+Fedora publishes some forty x86_64 images, and about half of them for ARM64. One selector holding all of them
 would not fit on a screen, and the project does not present them as one list
 either: fedoraproject.org sorts them into Editions, Atomic Desktops, Spins and
 Labs, and that is the split used here.
@@ -45,7 +45,8 @@ class _FedoraFamily(DistroRecipe):
         return [FlavorInfo(fid, image.name) for fid, image in self.IMAGES.items()]
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        image = self.IMAGES.get(flavor_id.lower())
+        edition, cpu = self.edition_for(flavor_id.lower())
+        image = self.IMAGES.get(edition)
         if image is None:
             raise ScrapeError(self.name, f"unknown image {flavor_id!r}")
 
@@ -63,7 +64,7 @@ class _FedoraFamily(DistroRecipe):
         for entry in data:
             link = entry.get("link", "")
             raw_version = str(entry.get("version", ""))
-            if entry.get("arch") != "x86_64" or not link.endswith(".iso") or not raw_version.isdigit():
+            if entry.get("arch") != cpu.rpm or not link.endswith(".iso") or not raw_version.isdigit():
                 # Rawhide and branched pre-releases ("45 Beta") are not releases.
                 continue
             if str(entry.get("subvariant", "")).lower() not in names:
@@ -73,7 +74,7 @@ class _FedoraFamily(DistroRecipe):
             candidates.append((int(raw_version), entry))
 
         if not candidates:
-            raise ScrapeError(self.name, f"release index lists no x86_64 {image.name} image")
+            raise ScrapeError(self.name, f"release index lists no {cpu.rpm} {image.name} image")
 
         # The newest release that built this image, even when that is not the
         # newest Fedora: Sway and Budgie Atomic were left out of 45 Beta while
@@ -100,14 +101,16 @@ class FedoraRecipe(_FedoraFamily):
         "everything": _Image("Everything", "Everything (Net Install)"),
         "iot-provisioner": _Image("IoT", "IoT Simplified Provisioner"),
     }
+    ARM64_FLAVORS = tuple(IMAGES)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        kind = IOT_IMAGES.get(flavor_id.lower())
+        edition, cpu = self.edition_for(flavor_id.lower())
+        kind = IOT_IMAGES.get(edition)
         if kind:
-            return self._iot(kind)
+            return self._iot(kind, cpu.rpm)
         return super().fetch_download_info(flavor_id)
 
-    def _iot(self, kind: str) -> DownloadInfo:
+    def _iot(self, kind: str, arch: str) -> DownloadInfo:
         session = self.get_session()
         try:
             r = session.get(IOT_TREE, timeout=15, headers=IOT_HEADERS)
@@ -116,7 +119,7 @@ class FedoraRecipe(_FedoraFamily):
             if not releases:
                 raise ScrapeError(self.name, "Fedora's IoT tree lists no release")
             version = max(releases)
-            folder = f"{version}/IoT/x86_64/iso/"
+            folder = f"{version}/IoT/{arch}/iso/"
             r = session.get(IOT_TREE + folder, timeout=15, headers=IOT_HEADERS)
             r.raise_for_status()
         except ScrapeError:
@@ -127,13 +130,13 @@ class FedoraRecipe(_FedoraFamily):
 
         # IoT is rebuilt within a release and says so in its name
         # ("Fedora-IoT-ostree-45-20261031.0"); the newest compose is current.
-        pattern = re.compile(rf"Fedora-IoT-{kind}-{version}-(\d{{8}})\.(\d+)\.x86_64\.iso")
+        pattern = re.compile(rf"Fedora-IoT-{kind}-{version}-(\d{{8}})\.(\d+)\.{arch}\.iso")
         builds = [m for m in (pattern.fullmatch(h.rsplit("/", 1)[-1]) for h in hrefs(r.text)) if m]
         if not builds:
-            raise ScrapeError(self.name, f"Fedora IoT {version} has no x86_64 {kind} image")
+            raise ScrapeError(self.name, f"Fedora IoT {version} has no {arch} {kind} image")
         build = max(builds, key=lambda m: (int(m.group(1)), int(m.group(2))))
         filename, compose = build.group(0), f"{build.group(1)}.{build.group(2)}"
-        sha256 = published_sha256(session, f"{IOT_TREE}{folder}Fedora-IoT-{version}-x86_64-{compose}-CHECKSUM",
+        sha256 = published_sha256(session, f"{IOT_TREE}{folder}Fedora-IoT-{version}-{arch}-{compose}-CHECKSUM",
                                   filename, self.name, headers=IOT_HEADERS)
         return DownloadInfo(version=f"{version} ({compose})", url=IOT_DOWNLOAD + folder + filename,
                             sha256=sha256, filename=filename)
@@ -155,6 +158,7 @@ class FedoraAtomicRecipe(_FedoraFamily):
         "budgie-atomic": _Image("Budgie-Atomic", "Budgie Atomic", formerly=("Onyx",)),
         "cosmic-atomic": _Image("COSMIC-Atomic", "COSMIC Atomic"),
     }
+    ARM64_FLAVORS = ("silverblue", "kinoite", "cosmic-atomic")
 
 
 class FedoraSpinsRecipe(_FedoraFamily):
@@ -179,6 +183,7 @@ class FedoraSpinsRecipe(_FedoraFamily):
         "kde-mobile": _Image("KDE_Mobile", "KDE Plasma Mobile"),
         "soas": _Image("SoaS", "Sugar on a Stick"),
     }
+    ARM64_FLAVORS = ("xfce", "cosmic", "lxqt", "i3", "miraclewm", "kde-mobile", "soas")
 
 
 class FedoraLabsRecipe(_FedoraFamily):
@@ -199,3 +204,4 @@ class FedoraLabsRecipe(_FedoraFamily):
         "scientific": _Image("Scientific_KDE", "Scientific"),
         "security": _Image("Security", "Security Lab"),
     }
+    ARM64_FLAVORS = ("python-classroom", "scientific")

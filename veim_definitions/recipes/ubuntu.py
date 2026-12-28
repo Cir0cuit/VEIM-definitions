@@ -1,6 +1,6 @@
 import re
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
+    ARM64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
 from veim_definitions.common import log
 
 PRERELEASE = re.compile(r"[-_.](?:alpha|beta|rc|snapshot|daily)", re.IGNORECASE)
@@ -49,15 +49,20 @@ class UbuntuRecipe(DistroRecipe):
         FlavorInfo("kylin", "Ubuntu Kylin"),
         FlavorInfo("xubuntu-minimal", "Xubuntu Minimal"),
     ]
+    # The flavours build none, or only images for the Raspberry Pi.
+    ARM64_FLAVORS = ("desktop", "server")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         # Ubuntu LTS shares this code and has no MATE edition.
-        if flavor_id not in {f.id for f in self.FLAVORS}:
+        if self.edition_for(flavor_id)[0] not in {f.id for f in self.FLAVORS}:
             raise ScrapeError(self.name, f"no such edition: {flavor_id}")
         session = self.get_session()
-        target = flavor_id.lower()
+        target, cpu = self.edition_for(flavor_id.lower())
 
-        if target in ("desktop", "server"):
+        if cpu is ARM64:
+            # releases.ubuntu.com holds amd64 images only.
+            base_url = "https://cdimage.ubuntu.com/releases/"
+        elif target in ("desktop", "server"):
             base_url = "https://releases.ubuntu.com/"
         else:
             slug_map = {
@@ -80,7 +85,7 @@ class UbuntuRecipe(DistroRecipe):
         kind = {"server": "live-server", "xubuntu-minimal": "minimal"}.get(target, "desktop")
         # The exact name, so a series directory that carries the .0 image beside
         # its point release (26.04.1/ holds both) yields the newer of the two.
-        image = re.compile(rf"{re.escape(prefix)}-(\d+(?:\.\d+)*)-{kind}-amd64\.iso")
+        image = re.compile(rf"{re.escape(prefix)}-(\d+(?:\.\d+)*)-{kind}-{cpu.deb}\.iso")
 
         try:
             meta = session.get(META_RELEASE, timeout=10)
@@ -130,14 +135,14 @@ class UbuntuRecipe(DistroRecipe):
                     return DownloadInfo(version=version, url=p + filename, filename=filename,
                                         sha256=published_sha256(session, p + "SHA256SUMS", filename, self.name))
                 # A series that so far has only betas and snapshots is not out
-                # yet. One with a final amd64 image under a name this does not
+                # yet. One with a final image under a name this does not
                 # know has been released, and the previous one is not current.
-                finals = [h for h in isos if "amd64" in h.lower() and not PRERELEASE.search(h)]
+                finals = [h for h in isos if cpu.deb in h.lower() and "+" not in h and not PRERELEASE.search(h)]
                 if finals:
                     raise ScrapeError(self.name, f"{p} holds {finals[0]}, not an image named "
-                                                 f"{prefix}-<version>-{kind}-amd64.iso")
+                                                 f"{prefix}-<version>-{kind}-{cpu.deb}.iso")
 
-        raise ScrapeError(self.name, f"no current amd64 {target} ISO found under {base_url}")
+        raise ScrapeError(self.name, f"no current {cpu.deb} {target} ISO found under {base_url}")
 
 
 def _lts(*ids):

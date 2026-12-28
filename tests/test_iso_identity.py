@@ -6,6 +6,7 @@ customised image with the stock one.
 """
 import pytest
 
+from veim_definitions.common import KNOWS_ARM64
 from veim_definitions.iso_identity import identify, known_flavors
 from veim_definitions.registry import registry
 
@@ -311,7 +312,9 @@ LEFT_ALONE = [
     "Tumbleweed-OEM.x86_64-KDE.iso",
     # Published, but not in the catalog.
     "openSUSE-MicroOS.x86_64-16.0.0-SelfInstall-Snapshot20261202.install.iso",
-    "openSUSE-Tumbleweed-XFCE-Live-aarch64-Snapshot20261202-Media.iso",
+    "openSUSE-Tumbleweed-XFCE-Live-armv7hl-Snapshot20261202-Media.iso",
+    "debian-13.8.0-arm64-gnome.iso",                 # built for amd64 only
+    "ubuntu-26.10-live-server-arm64+largemem.iso",
     "Leap-16.1-Immutable.x86_64-Base-RT-SelfInstall-Build3.31.iso",
     "Leap-16.1-OEM.x86_64-15.6.0-KDE-Build3.31.install.iso",  # a release that is not its own
     "Leap-16.1-OEM.x86_64-KDE.iso",
@@ -324,6 +327,31 @@ LEFT_ALONE = [
     "AlmaLinux-10-latest-x86_64_v2-dvd.iso",
     "Leap-16.0-offline-installer-x86_64.install.iso",
 ]
+
+
+# Read by the rules for x86-64 (iso_identity.py). Real names, one for each of
+# the ways a project puts the processor into them.
+FOR_ARM64 = [
+    ("ubuntu-26.10-desktop-arm64.iso", "ubuntu", "desktop-arm64", "26.10"),
+    ("ubuntu-26.04.1-live-server-arm64.iso", "ubuntu_lts", "server-arm64", "26.04.1"),
+    ("debian-13.8.0-arm64-DVD-1.iso", "debian", "dvd-arm64", "13.8.0"),
+    ("pop-os_26.04_arm64_generic_1.iso", "popos", "intel-arm64", "26.04 (Build 1)"),
+    ("elementaryos-8.1-stable-arm64.20260219.iso", "elementary", "stable-arm64", "8.1 (20260219)"),
+    ("Fedora-Server-dvd-aarch64-45-1.4.iso", "fedora", "server-arm64", "45"),
+    ("Fedora-CosmicAtomic-Installer-45-1.4.aarch64.iso", "fedora_atomic", "cosmic-atomic-arm64", "45"),
+    ("Fedora-IoT-ostree-45-20261031.0.aarch64.iso", "fedora", "iot-arm64", "45 (20261031.0)"),
+    ("openSUSE-MicroOS-DVD-aarch64-Snapshot20261223-Media.iso", "opensuse", "microos-arm64", "20261223"),
+    ("Leap-16.1-Immutable.aarch64-Base-SelfInstall-Build4.15.iso", "opensuse_leap",
+     "leap-immutable-arm64", "16.1 (Build 4.15)"),
+]
+
+
+@pytest.mark.skipif(not KNOWS_ARM64, reason="this VEIM is shown no ARM64 editions")
+@pytest.mark.parametrize("filename,key,flavor,version", FOR_ARM64)
+def test_an_image_for_arm64_is_recognised_as_that(filename, key, flavor, version):
+    found = identify(filename)
+    assert found is not None, f"{filename} was not recognised"
+    assert (found.key, found.flavor_id, found.version) == (key, flavor, version)
 
 
 @pytest.mark.parametrize("filename,key,flavor,version", OFFICIAL)

@@ -13,7 +13,7 @@ import re
 from typing import Optional, Tuple
 
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
+    X86_64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
 from veim_definitions.common import log
 
 # The same tree, at Debian's two official front doors.
@@ -21,6 +21,7 @@ TREES = (
     "https://cdimage.debian.org/debian-cd/",
     "https://get.debian.org/images/release/",
 )
+# "amd64" in a folder or a name stands for "arm64" as well: see fetch_download_info.
 NETINST_DIR = "current/amd64/iso-cd/"
 DVD_DIR = "current/amd64/iso-dvd/"
 LIVE_DIR = "current-live/amd64/iso-hybrid/"
@@ -54,11 +55,14 @@ class DebianRecipe(DistroRecipe):
         FlavorInfo("edu-netinst", "Debian Edu netinst"),
         FlavorInfo("junior", "Live Debian Junior"),
     ]
+    # Debian builds its live images for amd64 only.
+    ARM64_FLAVORS = ("netinst", "dvd")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        target = flavor_id.lower()
+        target, cpu = self.edition_for(flavor_id.lower())
         subdir, pattern = IMAGES.get(
             target, (LIVE_DIR, rf"debian-live-{VERSION}-amd64-{re.escape(target)}\.iso"))
+        subdir, pattern = (s.replace(X86_64.deb, cpu.deb) for s in (subdir, pattern))
         pattern = re.compile(pattern)
 
         session = self.get_session()

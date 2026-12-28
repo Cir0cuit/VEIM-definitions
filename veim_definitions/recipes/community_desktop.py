@@ -1,7 +1,7 @@
 import re
 from typing import List
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
+    ARM64, X86_64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, hrefs, published_sha256, version_key)
 from veim_definitions.common import log
 
 class OpenSUSERecipe(DistroRecipe):
@@ -24,6 +24,10 @@ class OpenSUSERecipe(DistroRecipe):
         FlavorInfo("tumbleweed-oem-kde", "Tumbleweed OEM self-install (KDE)"),
         FlavorInfo("tumbleweed-oem-gnome", "Tumbleweed OEM self-install (GNOME)"),
     ]
+    ARM64_FLAVORS = ("tumbleweed-dvd", "tumbleweed-kde", "tumbleweed-gnome", "tumbleweed-net",
+                     "tumbleweed-xfce", "tumbleweed-rescue", "microos")
+    # Tumbleweed for ARM64 is a port, with a tree and snapshots of its own.
+    PORTS = "ports/aarch64/"
 
     MIRROR = "https://download.opensuse.org/"
 
@@ -73,10 +77,12 @@ class OpenSUSERecipe(DistroRecipe):
         sha256 = published_sha256(session, url + ".sha256", name, self.name) if name + ".sha256" in names else ""
         return DownloadInfo(version=version(best), url=url, filename=name, sha256=sha256)
 
-    def _resolve(self, session, target: str) -> DownloadInfo:
+    def _resolve(self, session, target: str, cpu) -> DownloadInfo:
         if target not in self.TUMBLEWEED:
             raise ScrapeError(self.name, f"no such edition: {target}")
         path, pattern = self.TUMBLEWEED[target]
+        if cpu is ARM64:
+            path, pattern = self.PORTS + path, pattern.replace(X86_64.rpm, cpu.rpm)
         # "n" is the image's own build number, where it has one; the snapshot
         # comes first.
         return self._newest(session, path, pattern,
@@ -86,7 +92,7 @@ class OpenSUSERecipe(DistroRecipe):
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
         try:
-            return self._resolve(session, flavor_id.lower())
+            return self._resolve(session, *self.edition_for(flavor_id.lower()))
         except ScrapeError:
             raise
         except Exception as e:
@@ -106,6 +112,7 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
         FlavorInfo("leap-oem-gnome", "Leap OEM self-install (GNOME)"),
         FlavorInfo("leap-immutable", "Leap Immutable (self-install)"),
     ]
+    ARM64_FLAVORS = ("leap-dvd", "leap-net", "leap-immutable")
 
     # Where openSUSE itself says which Leap is current. The mirror cannot: it
     # already carries images for the next release while that is still a beta.
@@ -149,7 +156,7 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
             raise ScrapeError(self.name, "get.opensuse.org no longer redirects to a Leap release")
         return m.group(1)
 
-    def _resolve(self, session, target: str) -> DownloadInfo:
+    def _resolve(self, session, target: str, cpu) -> DownloadInfo:
         if target not in self.LEAP16:
             raise ScrapeError(self.name, f"no such edition: {target}")
         version = self._current_leap(session)
@@ -157,6 +164,7 @@ class OpenSUSELeapRecipe(OpenSUSERecipe):
         if target not in layout:
             raise ScrapeError(self.name, f"Leap {version} is current, and it has no {target} image")
         subdir, pattern = layout[target]
+        pattern = pattern.replace(X86_64.rpm, cpu.rpm)
         try:
             return self._newest(
                 session, f"distribution/leap/{version}/{subdir}", pattern.format(v=re.escape(version)),
@@ -241,8 +249,10 @@ class ElementaryRecipe(DistroRecipe):
     FLAVORS = [
         FlavorInfo("stable", "Standard 64-bit Edition")
     ]
+    ARM64_FLAVORS = {"stable": "Standard Edition"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        _, cpu = self.edition_for(flavor_id)
         session = self.get_session()
         try:
             r = session.get("https://elementary.io/", timeout=8)
@@ -258,7 +268,7 @@ class ElementaryRecipe(DistroRecipe):
         # go on being reported long after it stopped being the latest release.
         found = {}
         for m in re.finditer(r'//([\w.\-]+/[^"\'<>\s]*?'
-                             r'(elementaryos-(\d+(?:\.\d+)*)-stable-amd64\.(\d+)\.iso))', r.text):
+                             rf'(elementaryos-(\d+(?:\.\d+)*)-stable-{cpu.deb}\.(\d+)\.iso))', r.text):
             found.setdefault((version_key(m.group(3)), m.group(4)), m)
         if not found:
             raise ScrapeError(self.name, "elementary.io did not hand out a current download link")

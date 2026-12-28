@@ -1,6 +1,6 @@
 import re
 from veim_definitions.common import (
-    DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs, published_sha256,
+    ARM64, DistroRecipe, FlavorInfo, DownloadInfo, ScrapeError, SOURCEFORGE_PATHS, hrefs, published_sha256,
     sourceforge_rss, version_key)
 from veim_definitions.common import log
 
@@ -13,11 +13,12 @@ class PopOSRecipe(DistroRecipe):
         FlavorInfo("intel", "Standard (Intel / AMD)"),
         FlavorInfo("nvidia", "NVIDIA Edition")
     ]
+    ARM64_FLAVORS = {"intel": "Standard", "nvidia": "NVIDIA Edition"}
 
     DOWNLOAD_PAGE = "https://system76.com/pop/download/"
     API = "https://api.pop-os.org/builds/{release}/{channel}"
 
-    def _offered(self, session, flavor: str):
+    def _offered(self, session, flavor: str, arch: str):
         """(release, channel) the download page's own buttons fetch.
 
         The page asks the build API for them in a script -
@@ -31,7 +32,7 @@ class PopOSRecipe(DistroRecipe):
         """
         r = session.get(self.DOWNLOAD_PAGE, timeout=15)
         r.raise_for_status()
-        calls = re.findall(r"fetchRelease\(\s*'(\d+\.\d+)'\s*,\s*'(\w+)'\s*,\s*'amd64'\s*\)", r.text)
+        calls = re.findall(rf"fetchRelease\(\s*'(\d+\.\d+)'\s*,\s*'(\w+)'\s*,\s*'{arch}'\s*\)", r.text)
         if not calls:
             raise ScrapeError(self.name, "the download page no longer names a release to fetch")
         release = max((rel for rel, _ in calls), key=version_key)
@@ -44,10 +45,14 @@ class PopOSRecipe(DistroRecipe):
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
-        flavor = "nvidia" if flavor_id.lower() == "nvidia" else "intel"
+        edition, cpu = self.edition_for(flavor_id.lower())
+        flavor = "nvidia" if edition == "nvidia" else "intel"
         try:
-            release, channel = self._offered(session, flavor)
-            r = session.get(self.API.format(release=release, channel=channel), timeout=10)
+            release, channel = self._offered(session, flavor, cpu.deb)
+            # Asked for no processor, it answers with the amd64 build; each has
+            # build numbers of its own.
+            query = f"?arch={cpu.deb}" if cpu is ARM64 else ""
+            r = session.get(self.API.format(release=release, channel=channel) + query, timeout=10)
             r.raise_for_status()
             build = r.json() if r.text.strip() else {}
         except ScrapeError:
@@ -57,8 +62,8 @@ class PopOSRecipe(DistroRecipe):
             raise ScrapeError(self.name, f"could not read System76's release ({e})")
 
         url, number = build.get("url", ""), str(build.get("build", ""))
-        if not (url.endswith(".iso") and number):
-            raise ScrapeError(self.name, f"System76's build API has no {channel} ISO of {release}")
+        if not (url.endswith(".iso") and number and f"_{cpu.deb}_" in url):
+            raise ScrapeError(self.name, f"System76's build API has no {cpu.deb} {channel} ISO of {release}")
         return DownloadInfo(version=f"{build.get('version', release)} (Build {number})",
                             url=url, filename=url.split("/")[-1], sha256=build.get("sha_sum", ""))
 
