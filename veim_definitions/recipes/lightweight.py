@@ -183,12 +183,14 @@ class AlpineRecipe(DistroRecipe):
         FlavorInfo("virt", "Virtual x86_64"),
         FlavorInfo("xen", "Xen x86_64"),
     ]
+    ARM64_FLAVORS = {"standard": "Standard", "virt": "Virtual"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
-        if flavor_id.lower() not in ("standard", "extended", "virt", "xen"):
+        edition, cpu = self.edition_for(flavor_id.lower())
+        if edition not in ("standard", "extended", "virt", "xen"):
             raise ScrapeError(self.name, f"unknown Alpine image {flavor_id!r}")
-        target = f"alpine-{flavor_id.lower()}"
+        target = f"alpine-{edition}"
 
         try:
             r = session.get("https://alpinelinux.org/downloads/", timeout=10)
@@ -198,7 +200,7 @@ class AlpineRecipe(DistroRecipe):
             # was reported as the label "Latest".
             found = {}
             for href in hrefs(r.text):
-                m = re.fullmatch(rf'.*/({target}-(\d+(?:\.\d+)+)-x86_64\.iso)', href)
+                m = re.fullmatch(rf'.*/({target}-(\d+(?:\.\d+)+)-{cpu.rpm}\.iso)', href)
                 if m:
                     found[m.group(2)] = (href, m.group(1))
             if found:

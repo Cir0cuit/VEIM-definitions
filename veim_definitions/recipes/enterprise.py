@@ -208,19 +208,22 @@ class IPFireRecipe(DistroRecipe):
     description = "Hardened firewall and router distribution, configured from a browser."
 
     FLAVORS = [FlavorInfo("standard", "Installer x86_64")]
+    ARM64_FLAVORS = {"standard": "Installer"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        _, cpu = self.edition_for(flavor_id)
         session = self.get_session()
         try:
             r = session.get("https://www.ipfire.org/downloads", timeout=20)
             r.raise_for_status()
             found = re.findall(
-                r'(https://downloads\.ipfire\.org/[^"\s]+/(ipfire-(\d+\.\d+)-core(\d+)-x86_64\.iso))', r.text)
+                rf'(https://downloads\.ipfire\.org/[^"\s]+/(ipfire-(\d+\.\d+)-core(\d+)-{cpu.rpm}\.iso))',
+                r.text)
         except Exception as e:
             log.warning(f"[IPFire] Scrape error: {e}")
             raise ScrapeError(self.name, f"could not read ipfire.org ({e})")
         if not found:
-            raise ScrapeError(self.name, "ipfire.org listed no x86_64 installer")
+            raise ScrapeError(self.name, f"ipfire.org listed no {cpu.rpm} installer")
 
         url, fname, series, core = max(found, key=lambda f: (version_key(f[2]), int(f[3])))
         return DownloadInfo(version=f"{series} Core {core}", url=url, filename=fname)
@@ -265,6 +268,7 @@ class TalosRecipe(DistroRecipe):
     description = "Minimal, immutable Linux that exists to run Kubernetes, managed entirely by API."
 
     FLAVORS = [FlavorInfo("metal", "Bare metal (amd64)")]
+    ARM64_FLAVORS = {"metal": "Bare metal"}
 
     # Not /releases/latest: Talos patches two or three branches at once, and
     # GitHub flags the most recently published release as latest unless told
@@ -275,6 +279,7 @@ class TalosRecipe(DistroRecipe):
     RELEASES = "https://api.github.com/repos/siderolabs/talos/releases?per_page=20"
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        image = f"metal-{self.edition_for(flavor_id)[1].deb}.iso"
         try:
             r = self.get_session().get(self.RELEASES, timeout=20)
             r.raise_for_status()
@@ -289,13 +294,13 @@ class TalosRecipe(DistroRecipe):
         newest = max(finals, key=lambda rel: version_key(rel["tag_name"]))
         tag = newest["tag_name"]
         for asset in newest.get("assets", []):
-            if asset.get("name") == "metal-amd64.iso":
-                # Upstream calls every release's image "metal-amd64.iso". Saved
+            if asset.get("name") == image:
+                # Upstream gives every release's image the same name. Saved
                 # under that name, nothing on the drive would say which it is.
                 return DownloadInfo(version=tag, url=asset.get("browser_download_url"),
-                                    filename=f"talos-{tag.lstrip('v')}-metal-amd64.iso")
+                                    filename=f"talos-{tag.lstrip('v')}-{image}")
         # Not the release before it: its assets may still be uploading.
-        raise ScrapeError(self.name, f"Talos {tag} carries no metal-amd64.iso")
+        raise ScrapeError(self.name, f"Talos {tag} carries no {image}")
 
 
 class CentOSStreamRecipe(DistroRecipe):

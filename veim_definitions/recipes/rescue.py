@@ -370,12 +370,14 @@ class HrmpfRecipe(DistroRecipe):
     description = "Void Linux-based rescue system: a console packed with repair and recovery tools."
 
     FLAVORS = [FlavorInfo("standard", "x86_64")]
+    ARM64_FLAVORS = {"standard": "Standard"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
+        _, cpu = self.edition_for(flavor_id)
         _, assets = self.github_latest("leahneukirchen/hrmpf")
         for asset in assets:
-            m = re.fullmatch(r'hrmpf-x86_64-(\d{8})\.iso', asset.get("name", ""))
+            m = re.fullmatch(rf'hrmpf-{cpu.rpm}-(\d{{8}})\.iso', asset.get("name", ""))
             if m:
                 return DownloadInfo(version=m.group(1), url=asset.get("browser_download_url"),
                                     filename=asset["name"], sha256=_github_sha256(asset))
-        raise ScrapeError(self.name, "the latest hrmpf release carries no x86_64 ISO")
+        raise ScrapeError(self.name, f"the latest hrmpf release carries no {cpu.rpm} ISO")

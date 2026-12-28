@@ -358,6 +358,11 @@ FOR_ARM64 = [
     ("CentOS-Stream-Image-MIN-Live.aarch64-10-202510080808.iso", "centos", "min-live-arm64",
      "10 (202510080808)"),
     ("openEuler-24.03-LTS-SP4-netinst-aarch64-dvd.iso", "openeuler", "lts-netinst-arm64", "24.03-LTS-SP4"),
+    ("alpine-virt-3.25.1-aarch64.iso", "alpine", "virt-arm64", "3.25.1"),
+    ("grml-small-2026.12-arm64.iso", "grml", "small-arm64", "2026.12"),
+    ("hrmpf-aarch64-20251231.iso", "hrmpf", "standard-arm64", "20251231"),
+    ("ipfire-2.29-core207-aarch64.iso", "ipfire", "standard-arm64", "2.29 Core 207"),
+    ("talos-1.15.0-metal-arm64.iso", "talos", "metal-arm64", "1.15.0"),
     ("omarchy-4.6.3-aarch64.iso", "omarchy", "standard-arm64", "4.6.3"),
 ]
 

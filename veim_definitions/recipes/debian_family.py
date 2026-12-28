@@ -291,9 +291,11 @@ class GrmlRecipe(DistroRecipe):
         FlavorInfo("full", "Full"),
         FlavorInfo("small", "Small"),
     ]
+    ARM64_FLAVORS = ("full", "small")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        if flavor_id not in ("full", "small"):
+        edition, cpu = self.edition_for(flavor_id)
+        if edition not in ("full", "small"):
             raise ScrapeError(self.name, f"unknown Grml image {flavor_id!r}")
 
         session = self.get_session()
@@ -308,11 +310,11 @@ class GrmlRecipe(DistroRecipe):
             raise ScrapeError(self.name, f"could not read {GRML_DOWNLOAD} ({e})")
 
         pattern = re.compile(rf'https://download\.grml\.org/'
-                             rf'(grml-{flavor_id}-(\d{{4}}\.\d{{2}}(?:\.\d+)*)-amd64\.iso)')
+                             rf'(grml-{edition}-(\d{{4}}\.\d{{2}}(?:\.\d+)*)-{cpu.deb}\.iso)')
         found = [(version_key(m.group(2)), m.group(2), m.group(1), m.group(0))
                  for href in hrefs(page.text) for m in [pattern.fullmatch(href)] if m]
         if not found:
-            raise ScrapeError(self.name, f"no {flavor_id} amd64 image linked on {GRML_DOWNLOAD}")
+            raise ScrapeError(self.name, f"no {edition} {cpu.deb} image linked on {GRML_DOWNLOAD}")
         _, ver, fname, url = max(found)
         sums = [h for h in hrefs(page.text) if h.endswith(f"/SHA256SUMS-{ver}")]
         return DownloadInfo(version=ver, url=url, filename=fname,
