@@ -99,6 +99,7 @@ _RULES: List[_Rule] = [
     _Rule("fedora", r"Fedora-Everything-netinst-x86_64-(?P<v>\d+)-[\d.]+\.iso", "everything"),
     _Rule("fedora", r"Fedora-IoT-(?P<f>ostree|provisioner)-(?P<v>\d+)-(?P<d>\d{8}\.\d+)\.x86_64\.iso",
           {"ostree": "iot", "provisioner": "iot-provisioner"}, version="{v} ({d})"),
+    _Rule("fedora", r"fedora-coreos-(?P<v>\d+\.\d{8}\.\d+\.\d+)-live-iso\.x86_64\.iso", "coreos"),
     _Rule("fedora_atomic", r"Fedora-(?P<f>Silverblue|Kinoite|Sericea|Onyx|COSMIC-Atomic)-ostree-x86_64"
                            r"-(?P<v>\d+)-[\d.]+\.iso",
           {"silverblue": "silverblue", "kinoite": "kinoite", "sericea": "sway-atomic",
@@ -273,8 +274,9 @@ _RULES: List[_Rule] = [
     _Rule("memtest", rf"memtest86plus-{V}-arm64(?P<g>\.grub)?\.iso",
           lambda m: "grub-arm64" if m.group("g") else "standard-arm64"),
     # VEIM's own names: upstream's are the same for every release.
-    _Rule("netboot", rf"netboot\.xyz(?P<f>-sb-arm64|-arm64|-sb|-legacy)?-{V}\.iso",
-          {"": "standard", "-arm64": "standard-arm64", "-sb": "sb", "-sb-arm64": "sb-arm64", "-legacy": "legacy"}),
+    _Rule("netboot", rf"netboot\.xyz(?P<f>-sb-arm64|-arm64|-sb|-legacy|-multiarch)?-{V}\.iso",
+          {"": "standard", "-arm64": "standard-arm64", "-sb": "sb", "-sb-arm64": "sb-arm64", "-legacy": "legacy",
+           "-multiarch": "multiarch"}),
     _Rule("netboot", rf"netboot\.xyz(?P<f>-snp|-arm64-snp|-arm64)?-{V}\.efi",
           {"": "efi", "-arm64-snp": "snp-arm64", "-snp": "snp", "-arm64": "arm64"}),
     _Rule("proxmox", r"proxmox-(?P<f>ve|backup-server|mail-gateway|datacenter-manager)"

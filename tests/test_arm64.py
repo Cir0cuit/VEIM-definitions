@@ -49,5 +49,6 @@ def test_flavors_are_marked_with_their_processor():
         for recipe in ALL:
             for flavor in recipe.get_flavors():
                 arm = flavor.id.endswith(ARM64_SUFFIX) or (recipe.key, flavor.id) == ("netboot", "arm64")
-                assert flavor.arch == ("arm64" if arm else "x86_64"), (recipe.key, flavor.id)
+                both = (recipe.key, flavor.id) == ("netboot", "multiarch")
+                assert flavor.arch == ("arm64" if arm else "any" if both else "x86_64"), (recipe.key, flavor.id)
         assert FlavorInfo("a", "A").arch == "x86_64"

@@ -14,7 +14,7 @@ import pytest
 from veim_definitions.iso_identity import identify
 from veim_definitions.common import ScrapeError
 from veim_definitions.recipes.arch import ArchRecipe
-from veim_definitions.recipes.fedora import (IOT_TREE, RELEASES_INDEX, FedoraAtomicRecipe,
+from veim_definitions.recipes.fedora import (COREOS_STREAM, IOT_TREE, RELEASES_INDEX, FedoraAtomicRecipe,
                                 FedoraLabsRecipe, FedoraRecipe, FedoraSpinsRecipe)
 from veim_definitions.recipes.rolling import EndeavourRecipe, ManjaroRecipe, OmarchyRecipe
 from tests.freshness import Case, Resp, assert_newest, assert_no_fallback, use
@@ -222,6 +222,16 @@ def _iot_sums(version, compose, sha, provisioner_sha):
     return "".join(lines)
 
 
+# One release, named by the project itself: no list to order, and no older one
+# to fall back on. The other architectures' images are in the same file.
+COREOS = {"stream": "stable", "architectures": {
+    arch: {"artifacts": {"metal": {"release": "45.20261201.3.2", "formats": {
+        kind: {"disk": {"location": "https://builds.coreos.fedoraproject.org/prod/streams/stable/builds/"
+                                    f"45.20261201.3.2/{arch}/fedora-coreos-45.20261201.3.2-{name}",
+                        "sha256": sha * 64}}
+        for kind, name, sha in (("raw.xz", f"metal.{arch}.raw.xz", "a"), ("iso", f"live-iso.{arch}.iso", "b"))}}}}
+    for arch in ("ppc64le", "x86_64", "s390x")}}
+
 IOT_PAGES = {
     IOT_TREE: _autoindex("43/", "45/", "44/", "46_Beta/", "9/", "branched/", "rawhide/", "test/"),
     IOT_45: _iot_folder("45", "20261009.0", "20261031.10", "20261031.9"),
@@ -247,6 +257,9 @@ OMARCHY_PAGE = "<html><body>" + "".join(
 CASES = {
     "fedora": [
         _fedora_case("server-netinst", "44", "Fedora-Server-netinst-x86_64-44-1.7.iso"),
+        Case(pages={COREOS_STREAM: json.dumps(COREOS)}, flavor="coreos", newest="45.20261201.3.2",
+             filename="fedora-coreos-45.20261201.3.2-live-iso.x86_64.iso", newest_urls=(COREOS_STREAM,),
+             extra={"sha256": "b" * 64}),
         Case(pages=IOT_PAGES, flavor="iot", newest="45 (20261031.10)",
              filename="Fedora-IoT-ostree-45-20261031.10.x86_64.iso", newest_urls=(IOT_TREE, IOT_45)),
         Case(pages=IOT_PAGES, flavor="iot-provisioner", newest="45 (20261031.10)",

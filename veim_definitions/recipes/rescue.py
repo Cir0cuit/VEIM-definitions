@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urljoin
 from veim_definitions.common import (
-    ARM64, KNOWS_ARM64, SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
+    ANY_ARCH, ARM64, KNOWS_ARM64, SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
     published_sha256, sha256_in, sourceforge_rss, version_key)
 from veim_definitions.common import log
 
@@ -179,6 +179,7 @@ class NetbootRecipe(DistroRecipe):
         FlavorInfo("efi", "UEFI (.efi)"),
         FlavorInfo("snp", "UEFI SNP (.efi)"),
         FlavorInfo("legacy", "Legacy ISO (no USB NIC drivers)"),
+        FlavorInfo("multiarch", "Multiarch ISO (x86-64 and ARM64)", **ANY_ARCH),
     ]
 
     def arm64_flavors(self):
@@ -199,7 +200,8 @@ class NetbootRecipe(DistroRecipe):
     _ASSET = {"standard": ("", ".iso"), "sb": ("-sb", ".iso"), "efi": ("", ".efi"),
               "snp": ("-snp", ".efi"), "arm64": ("-arm64", ".efi"),
               "sb-arm64": ("-sb-arm64", ".iso"), "legacy": ("-legacy", ".iso"),
-              "standard-arm64": ("-arm64", ".iso"), "snp-arm64": ("-arm64-snp", ".efi")}
+              "standard-arm64": ("-arm64", ".iso"), "snp-arm64": ("-arm64-snp", ".efi"),
+              "multiarch": ("-multiarch", ".iso")}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         if flavor_id not in self._ASSET:

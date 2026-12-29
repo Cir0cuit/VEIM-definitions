@@ -110,6 +110,7 @@ Put it where the recipe names the processor.
   in more than the processor gets a rule of its own.
 - `tests/test_arm64_freshness.py` reads the x86-64 `Case` again for ARM64. What
   the project does differently there goes into its `ELSEWHERE`.
+- One image for both processors is a plain edition with `**ANY_ARCH`.
 - VEIM 1.3.0 cannot tell the two apart and is shown no ARM64 edition
   (`KNOWS_ARM64` in `common.py`), so `MIN_APP` stays as it is.
 

@@ -144,7 +144,8 @@ def _row_title(recipe, flavor):
     since VEIM knows ARM64 images, those say so at the end."""
     arch = getattr(flavor, "arch", "x86_64")
     label = " (ARM64)" if arch == "arm64" else ""
-    same = [f for f in recipe.get_flavors() if getattr(f, "arch", "x86_64") == arch]
+    same = [f for f in recipe.get_flavors() if "any" in (arch, getattr(f, "arch", "x86_64"))
+            or getattr(f, "arch", "x86_64") == arch]
     if len(same) == 1:
         return recipe.name + label
     project = getattr(recipe, "edition_prefix", recipe.name)

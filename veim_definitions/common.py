@@ -36,6 +36,8 @@ SOURCEFORGE_PATHS = r'<title><!\[CDATA\[(/[^\]]+)\]\]></title>'
 # that would show every ARM64 image among the x86-64 ones, so it gets none.
 KNOWS_ARM64 = "arch" in recipe_base.FlavorInfo.__dataclass_fields__
 ARM64_SUFFIX = "-arm64"
+# FlavorInfo(..., **ANY_ARCH): an image that starts on both processors.
+ANY_ARCH = {"arch": "any"} if KNOWS_ARM64 else {}
 
 
 class Cpu(NamedTuple):

@@ -19,6 +19,8 @@ OFFICIAL = [
     ("Fedora-Server-netinst-x86_64-44-1.7.iso", "fedora", "server-netinst", "44"),
     ("Fedora-IoT-ostree-44-20260427.0.x86_64.iso", "fedora", "iot", "44 (20260427.0)"),
     ("Fedora-IoT-provisioner-44-20260427.0.x86_64.iso", "fedora", "iot-provisioner", "44 (20260427.0)"),
+    ("fedora-coreos-45.20261201.3.2-live-iso.x86_64.iso", "fedora", "coreos", "45.20261201.3.2"),
+    ("netboot.xyz-multiarch-3.0.3.iso", "netboot", "multiarch", "3.0.3"),
     ("Fedora-Cinnamon-Live-44-1.7.x86_64.iso", "fedora_spins", "cinnamon", "44"),
     ("Fedora-MATE_Compiz-Live-44-1.7.x86_64.iso", "fedora_spins", "mate", "44"),
     ("Fedora-Xfce-Live-x86_64-41-1.4.iso", "fedora_spins", "xfce", "41"),
@@ -292,7 +294,8 @@ LEFT_ALONE = [
     "HBCD_PE_x64.iso",
     "memtest.iso",
     "netboot.xyz-sb-3.0.3.efi",                     # no such edition: the ISO is the Secure Boot one
-    "netboot.xyz-multiarch-3.0.3.iso",              # published, but not in the catalog
+    "netboot.xyz-snponly-3.0.3.iso",                # published, but not in the catalog
+    "fedora-coreos-45.20261201.3.2-metal.x86_64.iso",
     "netboot.xyz-legacy-3.0.3.efi",                 # published, but not in the catalog
     "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only
     "debian-13.8.0-amd64-DVD-2.iso",                # a package disc, not bootable on its own
@@ -367,6 +370,7 @@ FOR_ARM64 = [
     ("memtest86plus-9.20-arm64.grub.iso", "memtest", "grub-arm64", "9.20"),
     ("netboot.xyz-arm64-3.0.3.iso", "netboot", "standard-arm64", "3.0.3"),
     ("netboot.xyz-arm64-snp-3.0.3.efi", "netboot", "snp-arm64", "3.0.3"),
+    ("fedora-coreos-45.20261201.3.2-live-iso.aarch64.iso", "fedora", "coreos-arm64", "45.20261201.3.2"),
     ("omarchy-4.6.3-aarch64.iso", "omarchy", "standard-arm64", "4.6.3"),
 ]
 

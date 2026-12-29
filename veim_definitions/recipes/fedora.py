@@ -24,6 +24,8 @@ IOT_DOWNLOAD = "https://download.fedoraproject.org/pub/alt/iot/"
 IOT_HEADERS = {"User-Agent": "curl/8.4.0"}
 # Flavor id -> the image's kind, as its filename spells it.
 IOT_IMAGES = {"iot": "ostree", "iot-provisioner": "provisioner"}
+# CoreOS updates every two weeks, on its own. This names its current release.
+COREOS_STREAM = "https://builds.coreos.fedoraproject.org/streams/stable.json"
 
 
 class _Image(NamedTuple):
@@ -100,6 +102,7 @@ class FedoraRecipe(_FedoraFamily):
         "iot": _Image("IoT", "IoT"),
         "everything": _Image("Everything", "Everything (Net Install)"),
         "iot-provisioner": _Image("IoT", "IoT Simplified Provisioner"),
+        "coreos": _Image("CoreOS", "CoreOS"),
     }
     ARM64_FLAVORS = tuple(IMAGES)
 
@@ -108,7 +111,24 @@ class FedoraRecipe(_FedoraFamily):
         kind = IOT_IMAGES.get(edition)
         if kind:
             return self._iot(kind, cpu.rpm)
+        if edition == "coreos":
+            return self._coreos(cpu.rpm)
         return super().fetch_download_info(flavor_id)
+
+    def _coreos(self, arch: str) -> DownloadInfo:
+        try:
+            r = self.get_session().get(COREOS_STREAM, timeout=15)
+            r.raise_for_status()
+            metal = r.json()["architectures"][arch]["artifacts"]["metal"]
+            version, disk = metal["release"], metal["formats"]["iso"]["disk"]
+            url, sha256 = disk["location"], disk["sha256"]
+        except Exception as e:
+            log.warning(f"[{self.name}] Failed reading the CoreOS stream: {e!r}")
+            raise ScrapeError(self.name, f"could not read the CoreOS release ({e!r})")
+        filename = url.split("/")[-1]
+        if filename != f"fedora-coreos-{version}-live-iso.{arch}.iso":
+            raise ScrapeError(self.name, f"CoreOS {version} names an unexpected image ({filename})")
+        return DownloadInfo(version=version, url=url, filename=filename, sha256=sha256)
 
     def _iot(self, kind: str, arch: str) -> DownloadInfo:
         session = self.get_session()
