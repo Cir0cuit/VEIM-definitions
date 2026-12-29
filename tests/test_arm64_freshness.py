@@ -71,11 +71,17 @@ def _for_arm64(key, case):
         newest_urls=tuple(url(u) for u in case.newest_urls), extra=extra)
 
 
+# Entries whose ARM64 images are found another way, with Cases of their own below.
+OWN_CASES = {"memtest"}
+
+
 def _twins():
     """(key, recipe class, x86-64 Case, ARM64 Case) wherever both exist."""
     for path in sorted(Path(__file__).parent.glob("test_freshness_*.py")):
         module = importlib.import_module(f"tests.{path.stem}")
         for key, cases in getattr(module, "CASES", {}).items():
+            if key in OWN_CASES:
+                continue
             cls = module.RECIPES[key]
             for i, case in enumerate(cases if isinstance(cases, list) else [cases]):
                 if case.flavor in cls.ARM64_FLAVORS:
@@ -88,7 +94,7 @@ TWINS = list(_twins())
 @pytest.fixture(autouse=True)
 def patched(request, monkeypatch):
     values = getattr(request.node, "callspec", None)
-    if values is not None:
+    if values is not None and "case" in values.params:
         for name, value in values.params["case"].extra.get("patch", {}).items():
             monkeypatch.setattr(values.params["cls"], name, value)
 
@@ -152,3 +158,38 @@ def test_devuans_installer_is_the_newest_build_of_the_current_release(monkeypatc
     assert info.url == DEV_BUILD + "netboot/mini.iso"
     if KNOWS_ARM64:
         assert identifies_as(identify(info.filename), "devuan", case.flavor, case.newest)
+
+
+# --------------------------------------------------------------- Memtest86+
+
+@pytest.mark.parametrize("flavor,name", [("standard-arm64", "arm64"), ("grub-arm64", "arm64.grub")])
+def test_memtest_takes_the_release_from_the_page_and_the_image_from_its_checksums(monkeypatch, flavor, name):
+    from tests.test_freshness_rescue import MEMTEST, MEMTEST_PAGE, MEMTEST_SUMS, MEMTEST_SUMS_TXT
+    from veim_definitions.recipes.rescue import MemtestRecipe
+    sums = MEMTEST_SUMS_TXT + f"{'a' * 64}  v8.10/mt86plus_8.10_{name}.iso.zip\n"
+    case = Case({MEMTEST: MEMTEST_PAGE, MEMTEST_SUMS: sums}, flavor, "8.10",
+                f"memtest86plus-8.10-{name}.iso", newest_urls=(MEMTEST, MEMTEST_SUMS))
+    assert_newest(monkeypatch, MemtestRecipe, case)
+    assert_no_fallback(monkeypatch, MemtestRecipe, case)
+    # A release without an image for ARM64.
+    recipe, _ = use(monkeypatch, MemtestRecipe(), {MEMTEST: MEMTEST_PAGE, MEMTEST_SUMS: MEMTEST_SUMS_TXT})
+    with pytest.raises(ScrapeError):
+        recipe.fetch_download_info(flavor)
+
+
+# -------------------------------------------------------------- netboot.xyz
+
+@pytest.mark.parametrize("flavor,asset,saved", [
+    ("standard-arm64", "netboot.xyz-arm64.iso", "netboot.xyz-arm64-3.0.3.iso"),
+    ("snp-arm64", "netboot.xyz-arm64-snp.efi", "netboot.xyz-arm64-snp-3.0.3.efi")])
+def test_netboots_images_for_arm64(monkeypatch, flavor, asset, saved):
+    from veim_definitions.recipes.rescue import NetbootRecipe
+    recipe = NetbootRecipe()
+    names = ("netboot.xyz.iso", "netboot.xyz-snp.efi", "netboot.xyz-arm64.efi", asset)
+    monkeypatch.setattr(recipe, "github_latest", lambda repo: (
+        "3.0.3", [{"name": n, "browser_download_url": f"https://example.invalid/{n}"} for n in names]))
+    info = recipe.fetch_download_info(flavor)
+    assert (info.version, info.filename, info.url) == ("3.0.3", saved, f"https://example.invalid/{asset}")
+    monkeypatch.setattr(recipe, "github_latest", lambda repo: ("3.0.3", []))
+    with pytest.raises(ScrapeError):
+        recipe.fetch_download_info(flavor)

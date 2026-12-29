@@ -292,7 +292,7 @@ LEFT_ALONE = [
     "HBCD_PE_x64.iso",
     "memtest.iso",
     "netboot.xyz-sb-3.0.3.efi",                     # no such edition: the ISO is the Secure Boot one
-    "netboot.xyz-arm64-3.0.3.iso",                  # published, but not in the catalog
+    "netboot.xyz-multiarch-3.0.3.iso",              # published, but not in the catalog
     "netboot.xyz-legacy-3.0.3.efi",                 # published, but not in the catalog
     "artix-base-lowmem-openrc-20210405-x86_64.iso",  # a testing-iso build only
     "debian-13.8.0-amd64-DVD-2.iso",                # a package disc, not bootable on its own
@@ -363,6 +363,10 @@ FOR_ARM64 = [
     ("hrmpf-aarch64-20251231.iso", "hrmpf", "standard-arm64", "20251231"),
     ("ipfire-2.29-core207-aarch64.iso", "ipfire", "standard-arm64", "2.29 Core 207"),
     ("talos-1.15.0-metal-arm64.iso", "talos", "metal-arm64", "1.15.0"),
+    ("memtest86plus-9.20-arm64.iso", "memtest", "standard-arm64", "9.20"),
+    ("memtest86plus-9.20-arm64.grub.iso", "memtest", "grub-arm64", "9.20"),
+    ("netboot.xyz-arm64-3.0.3.iso", "netboot", "standard-arm64", "3.0.3"),
+    ("netboot.xyz-arm64-snp-3.0.3.efi", "netboot", "snp-arm64", "3.0.3"),
     ("omarchy-4.6.3-aarch64.iso", "omarchy", "standard-arm64", "4.6.3"),
 ]
 

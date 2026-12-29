@@ -270,11 +270,13 @@ _RULES: List[_Rule] = [
     _Rule("grml", r"grml-(?P<f>full|small)-(?P<v>\d{4}\.\d{2}(?:\.\d+)*)-amd64\.iso", _same("full", "small")),
     _Rule("memtest", rf"memtest86plus-{V}-x86_64(?P<g>\.grub)?\.iso",
           lambda m: "grub" if m.group("g") else "x86_64"),
+    _Rule("memtest", rf"memtest86plus-{V}-arm64(?P<g>\.grub)?\.iso",
+          lambda m: "grub-arm64" if m.group("g") else "standard-arm64"),
     # VEIM's own names: upstream's are the same for every release.
-    _Rule("netboot", rf"netboot\.xyz(?P<f>-sb-arm64|-sb|-legacy)?-{V}\.iso",
-          {"": "standard", "-sb": "sb", "-sb-arm64": "sb-arm64", "-legacy": "legacy"}),
-    _Rule("netboot", rf"netboot\.xyz(?P<f>-snp|-arm64)?-{V}\.efi",
-          {"": "efi", "-snp": "snp", "-arm64": "arm64"}),
+    _Rule("netboot", rf"netboot\.xyz(?P<f>-sb-arm64|-arm64|-sb|-legacy)?-{V}\.iso",
+          {"": "standard", "-arm64": "standard-arm64", "-sb": "sb", "-sb-arm64": "sb-arm64", "-legacy": "legacy"}),
+    _Rule("netboot", rf"netboot\.xyz(?P<f>-snp|-arm64-snp|-arm64)?-{V}\.efi",
+          {"": "efi", "-arm64-snp": "snp-arm64", "-snp": "snp", "-arm64": "arm64"}),
     _Rule("proxmox", r"proxmox-(?P<f>ve|backup-server|mail-gateway|datacenter-manager)"
                      r"_(?P<v>\d+\.\d+-\d+)\.iso",
           {"ve": "installer", "backup-server": "backup-server", "mail-gateway": "mail-gateway",

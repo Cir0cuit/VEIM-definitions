@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urljoin
 from veim_definitions.common import (
-    KNOWS_ARM64, SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
+    ARM64, KNOWS_ARM64, SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
     published_sha256, sha256_in, sourceforge_rss, version_key)
 from veim_definitions.common import log
 
@@ -182,13 +182,15 @@ class NetbootRecipe(DistroRecipe):
     ]
 
     def arm64_flavors(self):
-        """In the catalog since before VEIM told processors apart, under these
-        ids, and so shown to every VEIM."""
+        """Two were in the catalog before VEIM told processors apart, under
+        these ids, and are shown to every VEIM."""
         if not KNOWS_ARM64:
             return [FlavorInfo("arm64", "ARM64 UEFI (.efi)"),
                     FlavorInfo("sb-arm64", "Secure Boot ARM64 ISO")]
-        return [FlavorInfo("arm64", "UEFI (.efi)", arch="arm64"),
-                FlavorInfo("sb-arm64", "Secure Boot ISO", arch="arm64")]
+        return [FlavorInfo("standard-arm64", "Standard ISO", arch="arm64"),
+                FlavorInfo("sb-arm64", "Secure Boot ISO", arch="arm64"),
+                FlavorInfo("arm64", "UEFI (.efi)", arch="arm64"),
+                FlavorInfo("snp-arm64", "UEFI SNP (.efi)", arch="arm64")]
 
     def edition_for(self, flavor_id: str):
         return flavor_id, X86_64        # _ASSET below names them all
@@ -196,7 +198,8 @@ class NetbootRecipe(DistroRecipe):
     # flavor -> the part of upstream's name between "netboot.xyz" and the extension
     _ASSET = {"standard": ("", ".iso"), "sb": ("-sb", ".iso"), "efi": ("", ".efi"),
               "snp": ("-snp", ".efi"), "arm64": ("-arm64", ".efi"),
-              "sb-arm64": ("-sb-arm64", ".iso"), "legacy": ("-legacy", ".iso")}
+              "sb-arm64": ("-sb-arm64", ".iso"), "legacy": ("-legacy", ".iso"),
+              "standard-arm64": ("-arm64", ".iso"), "snp-arm64": ("-arm64-snp", ".efi")}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         if flavor_id not in self._ASSET:
@@ -271,19 +274,24 @@ class MemtestRecipe(DistroRecipe):
         FlavorInfo("x86_64", "64-bit"),
         FlavorInfo("grub", "64-bit (GRUB)"),
     ]
+    ARM64_FLAVORS = {"standard": "Standard", "grub": "GRUB"}
 
     _SUFFIX = {"x86_64": "x86_64", "grub": "x86_64.grub"}
+    _ARM64_SUFFIX = {"standard": "arm64", "grub": "arm64.grub"}
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
-        suffix = self._SUFFIX.get(flavor_id)
+        edition, cpu = self.edition_for(flavor_id)
+        suffix = (self._ARM64_SUFFIX if cpu is ARM64 else self._SUFFIX).get(edition)
         if not suffix:
             raise ScrapeError(self.name, f"unknown Memtest86+ image {flavor_id!r}")
+        # The page links the x86 images only; the ARM64 ones lie beside them.
+        linked = "x86_64" if cpu is ARM64 else suffix
 
         session = self.get_session()
         try:
             page = session.get("https://www.memtest.org/", timeout=25)
             page.raise_for_status()
-            versions = set(re.findall(rf'mt86plus_(\d+(?:\.\d+)*)_{re.escape(suffix)}\.iso\.zip',
+            versions = set(re.findall(rf'mt86plus_(\d+(?:\.\d+)*)_{re.escape(linked)}\.iso\.zip',
                                       page.text))
         except Exception as e:
             log.warning(f"[Memtest86+] Scrape error: {e}")
@@ -293,6 +301,11 @@ class MemtestRecipe(DistroRecipe):
 
         ver = max(versions, key=version_key)
         zip_name = f"mt86plus_{ver}_{suffix}.iso.zip"
+        sha256 = published_sha256(session, f"https://www.memtest.org/download/v{ver}/sha256sum.txt", zip_name,
+                                  self.name, headers=_CURL)
+        if cpu is ARM64 and not sha256:
+            # Nothing else says that this release has one.
+            raise ScrapeError(self.name, f"the checksums of {ver} name no {zip_name}")
         # Upstream publishes no plain .iso, and Ventoy cannot boot a .zip, so
         # the downloader unpacks this one - after checking the .zip, which is
         # what upstream's sum is of.
@@ -301,8 +314,7 @@ class MemtestRecipe(DistroRecipe):
             url=f"https://www.memtest.org/download/v{ver}/{zip_name}",
             filename=f"memtest86plus-{ver}-{suffix}.iso",
             archive="zip",
-            sha256=published_sha256(session, f"https://www.memtest.org/download/v{ver}/sha256sum.txt", zip_name,
-                                    self.name, headers=_CURL),
+            sha256=sha256,
         )
 
 
