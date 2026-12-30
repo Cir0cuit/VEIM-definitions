@@ -126,43 +126,26 @@ def _nobara_sums(fname):
 
 PIKA = "https://pika-os.com/"
 PIKA_ISO = "https://iso.pika-os.com/"
-_PIKA_KDE = (
-    "PikaOS-Wren-KDE-3.0-amd64-v3-25.12.01-2.iso",        # "Wren" outranks "Nest" as text
-    "PikaOS-Nest-KDE-4.0-amd64-v3-26.06.11-10.iso",
-    "PikaOS-Nest-KDE-4.0-amd64-v3-26.08.20-4.iso",
-    "PikaOS-Nest-NVIDIA-KDE-4.0-amd64-v3-26.09.01-1.iso",
-    "PikaOS-Nest-KDE-4.1-amd64-v3-26.10.01-beta1.iso",
-    "PikaOS-Nest-COSMIC-4.0-amd64-v3-26.08.20-4.iso",
+_PIKA_FULL = (
+    "PikaOS-Wren-Full-3.0-amd64-v3-25.12.01-2.iso",       # "Wren" outranks "Nest" as text
+    "PikaOS-Nest-KDE-4.0-amd64-v3-26.12.30-4.iso",
+    "PikaOS-Nest-Full-4.0-amd64-v3-26.12.11-70.iso",
+    "PikaOS-Nest-Full-4.0-amd64-v3-26.12.29-66.iso",
+    "PikaOS-Nest-Minimal-4.0-amd64-v3-26.12.31-52.iso",
+    "PikaOS-Nest-Full-4.1-amd64-v3-27.02.01-beta1.iso",
 )
-_PIKA_GNOME = (
-    "PikaOS-Nest-GNOME-9.0-amd64-v3-26.05.01-1.iso",
-    "PikaOS-Lark-GNOME-10.0-amd64-v3-26.11.02-1.iso",     # "9.0" outranks "10.0" as text
-    "PikaOS-Nest-GNOME-9.0-amd64-v3-26.08.20-4.iso",
+_PIKA_MINIMAL = (
+    "PikaOS-Nest-Minimal-9.0-amd64-v3-28.05.01-1.iso",
+    "PikaOS-Lark-Minimal-10.0-amd64-v3-28.10.02-1.iso",   # "9.0" outranks "10.0" as text
+    "PikaOS-Lark-Full-10.0-amd64-v3-28.11.02-1.iso",
+    "PikaOS-Nest-Minimal-9.0-amd64-v3-28.08.20-4.iso",
 )
-
-
-def _pika_edition(ed):
-    return (
-        f"PikaOS-Nest-{ed}-9.0-amd64-v3-26.05.01-1.iso",
-        f"PikaOS-Lark-{ed}-10.0-amd64-v3-26.10.02-2.iso",       # "9.0" outranks "10.0" as text
-        f"PikaOS-Nest-NVIDIA-{ed}-10.0-amd64-v3-26.11.01-1.iso",
-        f"PikaOS-Lark-{ed}-10.1-amd64-v3-26.12.01-beta1.iso",
-        f"PikaOS-Nest-{ed}-9.0-amd64-v3-26.08.20-4.iso",
-    )
-
-
-def _pika_nvidia_edition(ed):
-    return (
-        f"PikaOS-Nest-NVIDIA-{ed}-9.0-amd64-v3-26.05.01-1.iso",
-        f"PikaOS-Lark-NVIDIA-{ed}-10.0-amd64-v3-26.10.02-2.iso",  # "9.0" outranks "10.0" as text
-        f"PikaOS-Nest-{ed}-10.1-amd64-v3-26.11.01-1.iso",
-        f"PikaOS-Lark-NVIDIA-{ed}-10.1-amd64-v3-26.12.01-beta1.iso",
-        f"PikaOS-Nest-NVIDIA-{ed}-9.0-amd64-v3-26.08.20-4.iso",
-    )
 
 
 def _pika(*names):
-    return _listing(*(PIKA_ISO + n for n in names))
+    """The page links the ISO with its size as a query."""
+    return {PIKA: _listing(*(PIKA_ISO + n + "?v=6508058624" for n in names)),
+            **{PIKA_ISO + n.replace(".iso", ".sha256"): f"{HASH}  {n}\n" for n in names}}
 
 # ----------------------------------------------------------------- CachyOS
 
@@ -231,24 +214,17 @@ CASES = {
     ),
     "pikaos": [
         Case(
-            pages={PIKA: _pika(*_PIKA_KDE)},
-            flavor="kde", newest="4.0 (26.08.20)", filename="PikaOS-Nest-KDE-4.0-amd64-v3-26.08.20-4.iso",
+            pages=_pika(*_PIKA_FULL),
+            flavor="full", newest="4.0 (26.12.29)", filename="PikaOS-Nest-Full-4.0-amd64-v3-26.12.29-66.iso",
             newest_urls=(PIKA,),
-            extra={"newer": ({PIKA: _pika(*_PIKA_KDE, "PikaOS-Nest-KDE-4.1-amd64-v3-26.10.02-1.iso")},
-                             "4.1 (26.10.02)")},
+            extra={"newer": (_pika(*_PIKA_FULL, "PikaOS-Nest-Full-4.1-amd64-v3-27.02.02-1.iso"),
+                             "4.1 (27.02.02)")},
         ),
         Case(
-            pages={PIKA: _pika(*_PIKA_GNOME)},
-            flavor="gnome", newest="10.0 (26.11.02)", filename="PikaOS-Lark-GNOME-10.0-amd64-v3-26.11.02-1.iso",
-            newest_urls=(PIKA,),
+            pages=_pika(*_PIKA_MINIMAL),
+            flavor="minimal", newest="10.0 (28.10.02)",
+            filename="PikaOS-Lark-Minimal-10.0-amd64-v3-28.10.02-1.iso", newest_urls=(PIKA,),
         ),
-        *(Case(pages={PIKA: _pika(*_pika_edition(ed))}, flavor=ed.lower(), newest="10.0 (26.10.02)",
-               filename=f"PikaOS-Lark-{ed}-10.0-amd64-v3-26.10.02-2.iso", newest_urls=(PIKA,))
-          for ed in ("COSMIC", "Niri")),
-        *(Case(pages={PIKA: _pika(*_pika_nvidia_edition(ed))}, flavor=f"nvidia-{ed.lower()}",
-               newest="10.0 (26.10.02)", filename=f"PikaOS-Lark-NVIDIA-{ed}-10.0-amd64-v3-26.10.02-2.iso",
-               newest_urls=(PIKA,))
-          for ed in ("COSMIC", "Hyprland", "Niri")),
     ],
     # The download page names one build per edition; the dates are all six
     # digits, so no pair of them sorts differently as text, and CachyOS
@@ -323,9 +299,9 @@ def test_caine_takes_no_beta_above_the_release(monkeypatch):
 
 
 def test_pikaos_takes_no_beta_above_the_release(monkeypatch):
-    recipe, _ = use(monkeypatch, PikaOSRecipe(), {
-        PIKA: _pika("PikaOS-Nest-KDE-4.1-amd64-v3-26.10.01-beta1.iso", "PikaOS-Nest-KDE-4.0-amd64-v3-26.08.20-4.iso")})
-    assert recipe.fetch_download_info("kde").version == "4.0 (26.08.20)"
+    recipe, _ = use(monkeypatch, PikaOSRecipe(), _pika(
+        "PikaOS-Nest-Full-4.1-amd64-v3-27.02.01-beta1.iso", "PikaOS-Nest-Full-4.0-amd64-v3-26.12.29-66.iso"))
+    assert recipe.fetch_download_info("full").version == "4.0 (26.12.29)"
 
 
 def test_parrot_refuses_an_older_folder_when_the_newest_lacks_the_edition(monkeypatch):
@@ -360,10 +336,20 @@ def test_kali_reads_only_cdimage(monkeypatch):
 
 def test_checksums_are_supplied_where_published(monkeypatch):
     for cls, key in ((KaliRecipe, "kali"), (CaineRecipe, "caine"), (NobaraRecipe, "nobara"),
-                     (CachyOSRecipe, "cachyos"), (ParrotRecipe, "parrot")):
+                     (CachyOSRecipe, "cachyos"), (PikaOSRecipe, "pikaos"), (ParrotRecipe, "parrot")):
         case = CASES[key][0] if isinstance(CASES[key], list) else CASES[key]
         recipe, _ = use(monkeypatch, cls(), case.pages)
         assert recipe.fetch_download_info(case.flavor).sha256 == HASH, key
+
+
+@pytest.mark.parametrize("flavor", ["kde", "gnome", "nvidia-kde", "nvidia-niri"])
+def test_pikaos_offers_full_in_place_of_the_image_of_one_desktop(monkeypatch, flavor):
+    """A drive holding one of those is offered Full as its update, not "no
+    current image"."""
+    recipe, _ = use(monkeypatch, PikaOSRecipe(), _pika(*_PIKA_FULL))
+    info = recipe.fetch_download_info(flavor)
+    assert info.url == PIKA_ISO + "PikaOS-Nest-Full-4.0-amd64-v3-26.12.29-66.iso?v=6508058624"
+    assert [f.id for f in recipe.get_flavors()] == ["full", "minimal"]
 
 
 # ----------------------------------------------------------------- Bazzite

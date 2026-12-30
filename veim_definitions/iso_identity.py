@@ -246,11 +246,12 @@ _RULES: List[_Rule] = [
           {"desktop": "desktop", "official": "desktop", "kde": "desktop", "gnome": "desktop",
            "steam-htpc": "steam-htpc", "steam-handheld": "steam-handheld"},
           version="{v} ({d})"),
-    _Rule("pikaos", rf"PikaOS-[A-Za-z]+-(?P<f>NVIDIA-KDE|NVIDIA-GNOME|NVIDIA-COSMIC|NVIDIA-Hyprland"
-                    rf"|NVIDIA-Niri|KDE|GNOME|Hyprland|COSMIC|Niri)"
+    _Rule("pikaos", rf"PikaOS-[A-Za-z]+-(?P<f>Full|Minimal|(?:NVIDIA-)?(?:KDE|GNOME|COSMIC|Hyprland|Niri))"
                     rf"-{V}-amd64-v3-(?P<d>[\d.]+)-\d+\.iso",
-          _same("nvidia-kde", "nvidia-gnome", "nvidia-cosmic", "nvidia-hyprland", "nvidia-niri",
-                "kde", "gnome", "hyprland", "cosmic", "niri"),
+          # The images of one desktop each were folded into Full in December 2026.
+          {"full": "full", "minimal": "minimal",
+           **{nvidia + desktop: "full" for nvidia in ("", "nvidia-")
+              for desktop in ("kde", "gnome", "cosmic", "hyprland", "niri")}},
           version="{v} ({d})"),
 
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-amd64\.iso", "installer"),

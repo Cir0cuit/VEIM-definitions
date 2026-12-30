@@ -211,29 +211,18 @@ class PikaOSRecipe(DistroRecipe):
     description = "Debian-based gaming distribution with a performance-tuned kernel."
 
     FLAVORS = [
-        FlavorInfo("kde", "KDE Plasma"),
-        FlavorInfo("gnome", "GNOME"),
-        FlavorInfo("hyprland", "Hyprland"),
-        FlavorInfo("cosmic", "COSMIC"),
-        FlavorInfo("niri", "Niri"),
-        FlavorInfo("nvidia-kde", "KDE Plasma (NVIDIA)"),
-        FlavorInfo("nvidia-gnome", "GNOME (NVIDIA)"),
-        FlavorInfo("nvidia-cosmic", "NVIDIA COSMIC"),
-        FlavorInfo("nvidia-hyprland", "NVIDIA Hyprland"),
-        FlavorInfo("nvidia-niri", "NVIDIA Niri"),
+        FlavorInfo("full", "Full (Zoolander or KDE Plasma)"),
+        FlavorInfo("minimal", "Minimal (text installer)"),
     ]
 
+    # Since December 2026 one Full image, whose installer picks the desktop
+    # and the NVIDIA driver, stands where ten were; drives holding one of those
+    # are offered Full as their update.
     _EDITION = {
-        "kde": "KDE",
-        "gnome": "GNOME",
-        "hyprland": "Hyprland",
-        "cosmic": "COSMIC",
-        "niri": "Niri",
-        "nvidia-kde": "NVIDIA-KDE",
-        "nvidia-gnome": "NVIDIA-GNOME",
-        "nvidia-cosmic": "NVIDIA-COSMIC",
-        "nvidia-hyprland": "NVIDIA-Hyprland",
-        "nvidia-niri": "NVIDIA-Niri",
+        "full": "Full",
+        "minimal": "Minimal",
+        **dict.fromkeys(("kde", "gnome", "hyprland", "cosmic", "niri", "nvidia-kde", "nvidia-gnome",
+                         "nvidia-cosmic", "nvidia-hyprland", "nvidia-niri"), "Full"),
     }
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
@@ -245,24 +234,24 @@ class PikaOSRecipe(DistroRecipe):
         try:
             page = session.get("https://pika-os.com/", timeout=25)
             page.raise_for_status()
-            # PikaOS-Nest-KDE-4.0-amd64-v3-26.08.20-4.iso
-            #                    ^release       ^build date
+            # PikaOS-Nest-Full-4.0-amd64-v3-26.12.29-66.iso
+            #                  ^release     ^build date
             # The whole name, as iso_identity reads it back: anything after
             # the build date but its counter ("-beta1") is not a release.
             pattern = (rf'(https://[^\s"\'<>]*/PikaOS-[A-Za-z]+-{re.escape(edition)}'
-                       rf'-(\d+\.\d+)-amd64-v3-(\d\d\.\d\d\.\d\d)-\d+\.iso)(?![\w.\-])')
+                       rf'-(\d+\.\d+)-amd64-v3-(\d\d\.\d\d\.\d\d)-\d+\.iso)(\?v=\d+)?(?![\w.\-])')
             matches = re.findall(pattern, page.text)
-            if not edition.startswith("NVIDIA"):
-                # "NVIDIA-KDE" also contains "KDE", so a plain KDE or GNOME
-                # search would otherwise pick up the NVIDIA image too.
-                matches = [m for m in matches if "-NVIDIA-" not in m[0]]
             if matches:
                 # By number: as text the codename and release sort wrongly
                 # (Nest 4.0 above Lark 5.0, 9.0 above 10.0).
-                url, release, build = max(matches, key=lambda m: (
+                url, release, build, query = max(matches, key=lambda m: (
                     version_key(m[1]), version_key(m[2]), version_key(m[0])))
-                return DownloadInfo(version=f"{release} ({build})", url=url,
-                                    filename=url.split("/")[-1])
+                fname = url.split("/")[-1]
+                # With the query of the page's link: without it, the server
+                # answers 403 whenever its cache does not hold the file.
+                return DownloadInfo(version=f"{release} ({build})", url=url + query, filename=fname,
+                                    sha256=published_sha256(session, url[:-len(".iso")] + ".sha256",
+                                                            fname, self.name))
         except Exception as e:
             log.warning(f"[PikaOS] Scrape error: {e}")
 
