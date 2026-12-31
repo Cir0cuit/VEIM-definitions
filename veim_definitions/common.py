@@ -40,6 +40,14 @@ ARM64_SUFFIX = "-arm64"
 ANY_ARCH = {"arch": "any"} if KNOWS_ARM64 else {}
 
 
+# What a VEIM can do beyond the first contract it is asked by name; one that
+# cannot be asked can do none of it. See DistroRecipe.NEEDS.
+can = getattr(recipe_base, "can", lambda feature: False)
+# With can("esd").
+unpack_cab = getattr(recipe_base, "unpack_cab", None)
+trusting = getattr(recipe_base, "trusting", None)
+
+
 class Cpu(NamedTuple):
     """How projects spell a processor in names and paths."""
     deb: str        # as Debian does, and most who build on it
@@ -47,6 +55,12 @@ class Cpu(NamedTuple):
 
 
 X86_64, ARM64 = Cpu("amd64", "x86_64"), Cpu("arm64", "aarch64")
+
+
+def with_point(version: str, date: str) -> str:
+    """"43.0 (20260801)" for "43": is_older() compares number by number, and the
+    date would rank "43" above the "43.1" that follows it."""
+    return f"{version if '.' in version else version + '.0'} ({date})"
 
 
 def _refuse_server_errors(response, *args, **kwargs):
@@ -160,6 +174,22 @@ class DistroRecipe(recipe_base.DistroRecipe):
     # apart again with edition_for(); iso_identity.py reads their filenames.
     ARM64_FLAVORS: Union[Tuple[str, ...], Dict[str, str]] = ()
 
+    # What VEIM has to be able to do for an edition: {flavor id: feature}, or
+    # one feature for all of them. An edition a VEIM cannot fetch is not shown
+    # to it, and an entry without editions is not in its catalog.
+    NEEDS: Union[str, Dict[str, str]] = {}
+
+    def needs(self, flavor_id: str) -> str:
+        """The feature VEIM needs for this edition, on either processor."""
+        if isinstance(self.NEEDS, str):
+            return self.NEEDS
+        if flavor_id.endswith(ARM64_SUFFIX):
+            flavor_id = flavor_id[:-len(ARM64_SUFFIX)]
+        return self.NEEDS.get(flavor_id, "")
+
+    def _can_fetch(self, flavor_id: str) -> bool:
+        return not self.needs(flavor_id) or can(self.needs(flavor_id))
+
     def __init_subclass__(cls, **kwargs):
         """Every recipe refuses an ARM64 edition it does not have before it
         looks for anything: many answer an id they do not know with their
@@ -172,6 +202,8 @@ class DistroRecipe(recipe_base.DistroRecipe):
         @functools.wraps(fetch)
         def checked(self, flavor_id: str) -> DownloadInfo:
             self.edition_for(flavor_id)
+            if not self._can_fetch(flavor_id):
+                raise ScrapeError(self.name, "this edition needs a newer version of VEIM")
             return fetch(self, flavor_id)
         cls.fetch_download_info = checked
 
@@ -202,7 +234,7 @@ class DistroRecipe(recipe_base.DistroRecipe):
         return edition, ARM64
 
     def get_flavors(self) -> List[FlavorInfo]:
-        return self.x86_flavors() + self.arm64_flavors()
+        return [f for f in self.x86_flavors() + self.arm64_flavors() if self._can_fetch(f.id)]
 
     def get_session(self) -> requests.Session:
         """A session for reading release pages.

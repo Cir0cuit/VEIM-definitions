@@ -13,20 +13,27 @@ class KaliRecipe(DistroRecipe):
     CURRENT = "https://cdimage.kali.org/current/"
 
     # flavor -> the part of the image name that says which one it is.
-    # The Live image and both "Everything" images are missing on purpose: Kali
-    # publishes those by BitTorrent only, and there is no file to fetch.
     IMAGES = {
         "installer": "installer",
         "netinst": "installer-netinst",
         "purple": "installer-purple",
+        "live": "live",
+        "everything": "installer-everything",
+        "live-everything": "live-everything",
     }
+    # Kali publishes these by BitTorrent only. SHA256SUMS names the images all
+    # the same.
+    NEEDS = {"live": "torrent", "everything": "torrent", "live-everything": "torrent"}
 
     FLAVORS = [
         FlavorInfo("installer", "Installer"),
         FlavorInfo("netinst", "Net Install"),
         FlavorInfo("purple", "Kali Purple"),
+        FlavorInfo("live", "Live"),
+        FlavorInfo("everything", "Installer Everything"),
+        FlavorInfo("live-everything", "Live Everything"),
     ]
-    ARM64_FLAVORS = ("installer", "netinst")
+    ARM64_FLAVORS = ("installer", "netinst", "live")
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         session = self.get_session()
@@ -47,15 +54,18 @@ class KaliRecipe(DistroRecipe):
 
         # The whole name. Matching on a word in it served the installer for
         # "live", and would take "installer-everything" for "installer".
-        pattern = re.compile(rf'kali-linux-(\d{{4}}\.\d+[a-z]?)-{re.escape(image)}-{cpu.deb}\.iso')
+        torrent = bool(self.needs(flavor_id))
+        pattern = re.compile(rf'(kali-linux-(\d{{4}}\.\d+[a-z]?)-{re.escape(image)}-{cpu.deb}\.iso)'
+                             + (r'\.torrent' if torrent else ''))
         found = [m for m in map(pattern.fullmatch, hrefs(r.text)) if m]
         if not found:
             raise ScrapeError(self.name, f"no current {target} image listed on cdimage.kali.org")
         # By number, then a respin ("2026.2a") above the release it replaces.
-        newest = max(found, key=lambda m: (version_key(m.group(1)), m.group(1)))
-        fname = newest.group(0)
-        return DownloadInfo(version=newest.group(1), url=self.CURRENT + fname, filename=fname,
-                            sha256=published_sha256(session, self.CURRENT + "SHA256SUMS", fname, "Kali"))
+        newest = max(found, key=lambda m: (version_key(m.group(2)), m.group(2)))
+        fname = newest.group(1)
+        return DownloadInfo(version=newest.group(2), url=self.CURRENT + newest.group(0), filename=fname,
+                            sha256=published_sha256(session, self.CURRENT + "SHA256SUMS", fname, "Kali"),
+                            **({"torrent": True} if torrent else {}))
 
 class ParrotRecipe(DistroRecipe):
     key = "parrot"

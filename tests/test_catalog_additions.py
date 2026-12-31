@@ -9,6 +9,7 @@ import json
 
 import pytest
 
+from veim_definitions import common
 from veim_definitions.common import ScrapeError
 from veim_definitions.recipes.enterprise import (
     CentOSStreamRecipe, FreeBSDRecipe, IPFireRecipe, OpenEulerRecipe, OracleLinuxRecipe,
@@ -303,10 +304,26 @@ def test_kali_editions_are_matched_by_their_whole_name(monkeypatch):
     assert recipe.fetch_download_info("installer").filename == "kali-linux-2026.2-installer-amd64.iso"
     assert recipe.fetch_download_info("netinst").filename == "kali-linux-2026.2-installer-netinst-amd64.iso"
     assert recipe.fetch_download_info("purple").filename == "kali-linux-2026.2-installer-purple-amd64.iso"
-    # Published by BitTorrent only, so not an edition VEIM can offer.
-    assert "live" not in [f.id for f in recipe.get_flavors()]
-    with pytest.raises(ScrapeError):
+
+
+def test_what_kali_publishes_by_bittorrent_only_is_for_a_veim_that_can_fetch_it(monkeypatch):
+    names = ("kali-linux-2026.2-live-amd64.iso.torrent", "kali-linux-2026.4-live-amd64.iso.torrent",
+             "kali-linux-2026.4-live-everything-amd64.iso.torrent", "kali-linux-2026.4-installer-amd64.iso")
+    recipe, _ = _with(monkeypatch, KaliRecipe(), {
+        KALI: _listing(*names), KALI + "SHA256SUMS": f"{'a' * 64}  kali-linux-2026.4-live-amd64.iso\n"})
+    monkeypatch.setattr(common, "can", lambda feature: False)
+    assert [f.id for f in recipe.get_flavors() if "live" in f.id or "everything" in f.id] == []
+    with pytest.raises(ScrapeError, match="newer version of VEIM"):
         recipe.fetch_download_info("live")
+
+    monkeypatch.setattr(common, "can", lambda feature: feature == "torrent")
+    assert {"live", "everything", "live-everything"} <= {f.id for f in recipe.get_flavors()}
+    if "torrent" in common.DownloadInfo.__dataclass_fields__:
+        info = recipe.fetch_download_info("live")
+        assert (info.version, info.filename, info.torrent) == ("2026.4", "kali-linux-2026.4-live-amd64.iso", True)
+        assert info.url == KALI + "kali-linux-2026.4-live-amd64.iso.torrent"
+        assert info.sha256 == "a" * 64, "of the image, not of the .torrent"
+        assert not recipe.fetch_download_info("installer").torrent
 
 
 # Which series are past end of life; none of these are.

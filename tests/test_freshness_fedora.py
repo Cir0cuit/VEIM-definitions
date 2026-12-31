@@ -262,8 +262,6 @@ CASES = {
              extra={"sha256": "b" * 64}),
         Case(pages=IOT_PAGES, flavor="iot", newest="45 (20261031.10)",
              filename="Fedora-IoT-ostree-45-20261031.10.x86_64.iso", newest_urls=(IOT_TREE, IOT_45)),
-        Case(pages=IOT_PAGES, flavor="iot-provisioner", newest="45 (20261031.10)",
-             filename="Fedora-IoT-provisioner-45-20261031.10.x86_64.iso", newest_urls=(IOT_TREE, IOT_45)),
     ],
     "fedora_atomic": [
         _fedora_case("silverblue", "44", "Fedora-Silverblue-ostree-x86_64-44-1.7.iso"),
@@ -340,25 +338,23 @@ def test_fedora_newer_release_appears(monkeypatch, flavor):
     assert _fetch(monkeypatch, cls, {RELEASES_INDEX: json.dumps(index)}, flavor).version == newest
 
 
-@pytest.mark.parametrize("flavor,sha256", [("iot", "6" * 64), ("iot-provisioner", "5" * 64)])
-def test_fedora_iot_newer_release_appears(monkeypatch, flavor, sha256):
+def test_fedora_iot_newer_release_appears(monkeypatch):
     iot_46 = IOT_TREE + "46/IoT/x86_64/iso/"
     pages = {**IOT_PAGES, IOT_TREE: _autoindex("43/", "46/", "45/", "44/", "9/", "test/"),
              iot_46: _iot_folder("46", "20270420.0"),
              iot_46 + "Fedora-IoT-46-x86_64-20270420.0-CHECKSUM": _iot_sums("46", "20270420.0",
                                                                             "6" * 64, "5" * 64)}
-    info = _fetch(monkeypatch, FedoraRecipe, pages, flavor)
-    assert (info.version, info.sha256) == ("46 (20270420.0)", sha256)
+    info = _fetch(monkeypatch, FedoraRecipe, pages, "iot")
+    assert (info.version, info.sha256) == ("46 (20270420.0)", "6" * 64)
     assert info.url == "https://download.fedoraproject.org/pub/alt/iot/46/IoT/x86_64/iso/" + info.filename
 
 
-@pytest.mark.parametrize("flavor", ["iot", "iot-provisioner"])
-def test_fedora_iot_newest_folder_without_an_image_is_refused(monkeypatch, flavor):
+def test_fedora_iot_newest_folder_without_an_image_is_refused(monkeypatch):
     """Not answered with 45: the newest release's image is missing, not older."""
     iot_46 = IOT_TREE + "46/IoT/x86_64/iso/"
     pages = {**IOT_PAGES, IOT_TREE: _autoindex("45/", "46/"), iot_46: _autoindex()}
     with pytest.raises(ScrapeError):
-        _fetch(monkeypatch, FedoraRecipe, pages, flavor)
+        _fetch(monkeypatch, FedoraRecipe, pages, "iot")
 
 
 def test_fedora_beta_alone_above_is_not_a_release(monkeypatch):

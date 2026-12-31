@@ -94,11 +94,16 @@ def test_first_flavor_resolves_to_a_live_url(recipe):
     except ScrapeError as e:
         pytest.fail(f"{recipe.key} could not resolve a current release: {e.reason}")
 
-    assert info.url, f"{recipe.key} returned no URL"
+    # Asking for an address counts against whoever asks, so a sweep never does.
+    resolved_later = getattr(info, "resolve", None) is not None
+    assert info.url or resolved_later, f"{recipe.key} returned no URL"
     assert info.version and info.version != "Unknown", f"{recipe.key} returned no version"
 
     assert not _misidentified(recipe, flavors[0].id, info)
 
+    if resolved_later:
+        assert info.sha256, f"{recipe.key} read no checksum"
+        return
     ok, detail = _reachable(info.url)
     assert ok, f"{recipe.key} -> {info.url} unreachable ({detail})"
 
@@ -115,6 +120,8 @@ def _check(job):
     wrong = _misidentified(recipe, flavor.id, info)
     if wrong:
         return f"{recipe.key}/{flavor.id}: {wrong}"
+    if getattr(info, "resolve", None) is not None:
+        return None if info.sha256 else f"{recipe.key}/{flavor.id}: no checksum"
     ok, detail = _reachable(info.url)
     if not ok:
         return f"{recipe.key}/{flavor.id}: {detail} for {info.url}"

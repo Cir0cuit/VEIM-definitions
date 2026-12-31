@@ -6,7 +6,7 @@ customised image with the stock one.
 """
 import pytest
 
-from veim_definitions.common import KNOWS_ARM64
+from veim_definitions.common import KNOWS_ARM64, can
 from veim_definitions.iso_identity import identify, known_flavors
 from veim_definitions.registry import registry
 
@@ -18,7 +18,6 @@ OFFICIAL = [
     ("Fedora-Server-dvd-x86_64-44-1.7.iso", "fedora", "server", "44"),
     ("Fedora-Server-netinst-x86_64-44-1.7.iso", "fedora", "server-netinst", "44"),
     ("Fedora-IoT-ostree-44-20260427.0.x86_64.iso", "fedora", "iot", "44 (20260427.0)"),
-    ("Fedora-IoT-provisioner-44-20260427.0.x86_64.iso", "fedora", "iot-provisioner", "44 (20260427.0)"),
     ("fedora-coreos-45.20261201.3.2-live-iso.x86_64.iso", "fedora", "coreos", "45.20261201.3.2"),
     ("netboot.xyz-multiarch-3.0.3.iso", "netboot", "multiarch", "3.0.3"),
     ("Fedora-Cinnamon-Live-44-1.7.x86_64.iso", "fedora_spins", "cinnamon", "44"),
@@ -270,7 +269,6 @@ LEFT_ALONE = [
     "ipxe-arch-2021.07.24.iso",                     # the netboot image is only an .efi here
     "ubuntu-26.04.1-desktop-amd64 (1).iso",
     "xubuntu-26.10-minimal-riscv64.iso",            # not x86_64
-    "kali-linux-2026.2-live-amd64.iso",             # real, but torrent-only: nothing to update from
     "linux-lite-8.0-rc2-64bit.iso",                 # a release candidate
     "Zorin-OS-18-Core-Beta-64-bit-r1.iso",          # a beta
     "Zorin-OS-17-Lite-Beta-64-bit.iso",             # a beta
@@ -293,7 +291,13 @@ LEFT_ALONE = [
     "Fedora-Silverblue-Installer-45_Beta-1.3.x86_64.iso",  # a beta
     "q4os-7.0-x64-plasma.r8-testing.iso",           # a testing build
     "sparkylinux-2026.01~dev2-x86_64-labwc.iso",    # a development build
-    "Win11_25H2_English_x64.iso",
+    "Win11_25H2_Klingon_x64.iso",
+    "Windows11_Client_x64_en-us_99999_1.iso",       # a build of no release known here
+    "debian-13-261201-amd64.hybrid.iso",            # somebody's own live-build image
+    "mylive-12-240101-amd64.hybrid.iso",
+    "Win11_25H2_English_x32.iso",
+    "tiny11_25H2_English_x64.iso",
+    "en-us_windows_11_business_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso",
     "HBCD_PE_x64.iso",
     "memtest.iso",
     "netboot.xyz-sb-3.0.3.efi",                     # no such edition: the ISO is the Secure Boot one
@@ -391,6 +395,38 @@ def test_official_download_is_recognised(filename, key, flavor, version):
     found = identify(filename)
     assert found is not None, f"{filename} was not recognised"
     assert (found.key, found.flavor_id, found.version) == (key, flavor, version)
+
+
+# Editions a VEIM without the feature is not shown. It has to know them all the
+# same: it drops what it does not recognise from the inventory of a drive that a
+# newer VEIM has adopted them on.
+NEEDING = [
+    ("torrent", "kali-linux-2026.4-live-amd64.iso", "kali", "live", "2026.4"),
+    ("torrent", "kali-linux-2026.4-live-arm64.iso", "kali", "live-arm64", "2026.4"),
+    ("torrent", "kali-linux-2026.4-installer-everything-amd64.iso", "kali", "everything", "2026.4"),
+    ("torrent", "kali-linux-2026.4-live-everything-amd64.iso", "kali", "live-everything", "2026.4"),
+    ("resolve", "Win11_26H2_English_x64v2.iso", "windows11", "en-us", "26H2"),
+    ("esd", "Win11_26H2_26300.10251_Business_pl-pl_x64.iso", "windows11_business", "pl-pl", "26H2 (26300.10251)"),
+    ("esd", "Win10_22H2_19045.3803_Consumer_en-us_arm64.iso", "windows10", "en-us-arm64", "22H2 (19045.3803)"),
+    ("resolve", "Windows11_Client_x64_en-us_26300_9457.iso", "windows11", "en-us", "26H2"),
+    ("resolve", "Windows11_Client_arm64_pl-pl_26300_9457.iso", "windows11", "pl-pl-arm64", "26H2"),
+    ("resolve", "Win11_26H2_Polish_Arm64.iso", "windows11", "pl-pl-arm64", "26H2"),
+    ("resolve", "Win11_26H2_Chinese_Simplified_x64.iso", "windows11", "zh-cn", "26H2"),
+    ("resolve", "Win10_22H2_EnglishInternational_x64v1.iso", "windows10", "en-gb", "22H2"),
+    ("resolve", "pl-pl_windows_11_consumer_editions_version_26h2_updated_dec_2026_x64_dvd_9a9c5aa2.iso",
+     "windows11", "pl-pl", "26H2"),
+]
+
+
+@pytest.mark.parametrize("feature,filename,key,flavor,version", NEEDING)
+def test_what_this_veim_cannot_fetch_it_still_recognises(feature, filename, key, flavor, version):
+    found = identify(filename)
+    if flavor.endswith("-arm64") and not KNOWS_ARM64:
+        return
+    assert found is not None and tuple(vars(found).values()) == (key, flavor, version)
+    recipe = registry.get_recipe(key)
+    shown = recipe is not None and flavor in {f.id for f in recipe.get_flavors()}
+    assert shown == can(feature)
 
 
 @pytest.mark.parametrize("filename", LEFT_ALONE)

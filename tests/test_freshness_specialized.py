@@ -6,11 +6,13 @@ Until 2026-10 four of these took the first link on the page (Sparky, Tails,
 FydeOS) or let a testing build through (Artix), and were right only because
 each page then listed a single release.
 """
+import re
 import hashlib
 import json
 
 import pytest
 
+from veim_definitions import common
 from veim_definitions.iso_identity import identify
 from veim_definitions.common import ScrapeError
 from veim_definitions.recipes.specialized import (
@@ -225,7 +227,7 @@ def _surface_case(flavor):
         f"{_F}/latest/FydeOS_for_You_Surface_{model}.zip",) + _surface_links(model, "23.0", "9.2")
     name = f"FydeOS_for_You_Surface_{model}_v23.1-io.bin.zip"
     return Case(pages={url: _fydeos(*links, shown=name)}, flavor=flavor, newest="23.1",
-                filename=name, newest_urls=(url,),
+                filename=name.replace(".bin.zip", ".img"), newest_urls=(url,),
                 extra={"sha256": FYDEOS_SHA,
                        "newer": ({url: _fydeos(*links, *_surface_links(model, "23.2"), shown=name)}, "23.2"),
                        "pre_only": ({url: _fydeos(*_surface_links(model, "23.1", "24.0-beta"),
@@ -416,7 +418,7 @@ CASES = {
     ],
     "fydeos": [
         Case(pages={FYDEOS: FYDEOS_PAGE}, flavor="iris", newest="23.0-SP1",
-             filename="FydeOS_for_PC_iris_v23.0-SP1-io.bin.zip", newest_urls=(FYDEOS,),
+             filename="FydeOS_for_PC_iris_v23.0-SP1-io.img", newest_urls=(FYDEOS,),
              extra={"sha256": FYDEOS_SHA,
                     "newer": ({FYDEOS: _links(*FYDEOS_LINKS, f"{_F}/v23.1/FydeOS_for_PC_iris_v23.1-io.bin.zip")}, "23.1"),
                     "pre_only": ({FYDEOS: _links(
@@ -512,6 +514,8 @@ def test_the_published_checksum_comes_with_it(monkeypatch, key, case):
 @pytest.mark.parametrize("key,case", [p for p in _cases() if p.values[1].filename
                                       and not p.values[1].filename.endswith(".zip")])
 def test_iso_identity_reads_the_filename_back(key, case):
+    if RECIPES[key].NEEDS and "member" not in common.DownloadInfo.__dataclass_fields__:
+        pytest.skip("this VEIM is not shown it")
     found = identify(case.filename)
     assert found is not None, case.filename
     assert (found.key, found.flavor_id, found.version) == (key, case.flavor, case.newest)
@@ -520,6 +524,22 @@ def test_iso_identity_reads_the_filename_back(key, case):
 @pytest.mark.parametrize("key", ARTIX_EDITIONS)
 def test_every_artix_edition_has_a_case(key):
     assert ARTIX_EDITIONS[key] == tuple(f.id for f in RECIPES[key].FLAVORS)
+
+
+@pytest.fixture(autouse=True)
+def as_a_veim_that_unpacks(monkeypatch):
+    """FydeOS is hidden from any other."""
+    monkeypatch.setattr(common, "can", lambda feature: True)
+
+
+def test_fydeos_is_unpacked_and_named_as_what_ventoy_lists(monkeypatch):
+    recipe, _ = use(monkeypatch, FydeOSRecipe(), {FYDEOS: FYDEOS_PAGE})
+    info = recipe.fetch_download_info("iris")
+    assert (info.archive, info.filename) == ("zip", "FydeOS_for_PC_iris_v23.0-SP1-io.img")
+    assert info.url.endswith("_v23.0-SP1-io.bin.zip")
+    if "member" in common.DownloadInfo.__dataclass_fields__:
+        assert re.fullmatch(info.member, "FydeOS_for_PC_iris_v23.0-SP1-io.bin")
+        assert not re.fullmatch(info.member, "readme.txt")
 
 
 # ------------------------------------------------------------- refusals

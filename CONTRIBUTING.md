@@ -114,13 +114,40 @@ Put it where the recipe names the processor.
 - VEIM 1.3.0 cannot tell the two apart and is shown no ARM64 edition
   (`KNOWS_ARM64` in `common.py`), so `MIN_APP` stays as it is.
 
+### Editions only a newer VEIM can fetch
+
+`NEEDS` names the feature an edition needs, for all of them (`NEEDS = "unpack"`) or
+by id (`NEEDS = {"live": "torrent"}`). A VEIM that lacks it is not shown the
+edition, and an entry left without editions is not in its catalog. The features,
+with the first VEIM that has them, are those of `can()` in `src/core/recipe_base.py`:
+
+- `torrent`: `url` is a .torrent file with one image in it (`torrent=True`).
+- `unpack`: `archive` is `"gz"`, `"xz"` or `"bz2"`, or `member` names the image in a
+  zip that holds several. `sha256` is that of the file which is downloaded.
+- `esd`: `url` is a Windows .esd, of which VEIM makes the ISO (`esd=True`, with its
+  `sha256` or `sha1`). `unpack_cab()` and `trusting()` in `common.py` come with it.
+- `resolve`: the image has no lasting address. `url` stays empty, and `resolve`
+  returns one when a download begins. Nothing else may ask for it: checks and
+  the catalog call `fetch_download_info()` all the time.
+
+`tests/` has to pass against a VEIM without them as well: set `VEIM_SRC` to a
+checkout of the oldest one, `v<MIN_APP>`.
+
 Every entry needs a logo. VEIM ships its logos rather than fetching them, so
 a new entry gets one two ways: here, for the VEIMs already installed, and in
 VEIM, for its next release. In the VEIM checkout add an entry to `ICON_URLS` in
 `src/core/icons.py`, run `python tools/fetch_icons.py` and commit the PNG it
-writes to `src/assets/icons/`; copy that PNG to `veim_definitions/icons/` here
-as well. `tests/test_shipping.py` fails while an entry has neither.
+writes to `src/assets/icons/`; put a copy of it, 128 pixels at most, in
+`veim_definitions/icons/` here: every user downloads those with each release. `tests/test_shipping.py` fails while an entry has neither.
 
 VEIM's README lists the catalog; regenerate it there with
 `python tools/readme_catalog.py --write` when VEIM next moves its
 `definitions` submodule forward.
+
+## Images that can erase a disk
+
+`veim_definitions/cautions.py` says what to know before starting one, for an
+entry or for single editions. `ERASES` is for automated installers: one
+confirmation or less, and a disk is gone. `CAREFUL` is for a dangerous choice
+that is easily made by mistake. Check a new entry for both before adding it: the
+project's documentation first, then the boot menu and answer files of the image.

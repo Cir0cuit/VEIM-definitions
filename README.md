@@ -14,7 +14,7 @@ They live apart from VEIM so that a scraper a mirror has broken can be fixed
 without a VEIM release. Every push to `main` that passes the tests is
 published as a [release](https://github.com/Cir0cuit/VEIM-definitions/releases)
 of this repository. VEIM 1.3.0 and later ask for the latest one at every
-start, download it when it is newer than what they have (about 60 KB), check
+start, download it when it is newer than what they have (about 190 KB), check
 it against the SHA-256 in its manifest, and use it from then on. Each VEIM
 also ships a copy of the definitions it was built with, which it falls back on
 offline or when a download cannot be used.

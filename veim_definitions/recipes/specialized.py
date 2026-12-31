@@ -1,7 +1,7 @@
 import re
 from veim_definitions.common import (
     SOURCEFORGE_PATHS, X86_64, DistroRecipe, DownloadInfo, FlavorInfo, ScrapeError, hrefs,
-    published_sha256, sourceforge_rss, version_key)
+    published_sha256, sourceforge_rss, version_key, can)
 from veim_definitions.common import log
 
 
@@ -257,6 +257,9 @@ class FydeOSRecipe(DistroRecipe):
         FlavorInfo("surface-pro8", "Surface Pro 8"),
     ]
 
+    # Published as a disk image named .bin, in a zip. Ventoy lists only .img.
+    NEEDS = "unpack"
+
     # flavor -> its download page: the PC editions under /download/pc/, the
     # "FydeOS for You" builds for one device under /download/device/.
     PAGES = {"iris": "pc/intel-iris", "apu": "pc/apu", "slim": "pc/intel-slim",
@@ -290,7 +293,10 @@ class FydeOSRecipe(DistroRecipe):
         if not found:
             raise ScrapeError(self.name, f"fydeos.io listed no {flavor_id} image carrying a version")
         ver, url, fname = max(found, key=lambda f: version_key(f[0]))
-        return DownloadInfo(version=ver, url=url, filename=fname, sha256=self._sha256(r.text, fname))
+        return DownloadInfo(version=ver, url=url, filename=re.sub(r"(?:\.bin)?\.zip$", ".img", fname),
+                            archive="zip", sha256=self._sha256(r.text, fname),
+                            # Named only for a VEIM that knows the field.
+                            **({"member": r"(?:.*/)?[^/]+\.(?:bin|img)"} if can("unpack") else {}))
 
     @staticmethod
     def _sha256(html: str, fname: str) -> str:

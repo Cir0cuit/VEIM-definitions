@@ -23,7 +23,6 @@ IOT_DOWNLOAD = "https://download.fedoraproject.org/pub/alt/iot/"
 # dl.fedoraproject.org answers a browser User-Agent with a bot check (Anubis).
 IOT_HEADERS = {"User-Agent": "curl/8.4.0"}
 # Flavor id -> the image's kind, as its filename spells it.
-IOT_IMAGES = {"iot": "ostree", "iot-provisioner": "provisioner"}
 # CoreOS updates every two weeks, on its own. This names its current release.
 COREOS_STREAM = "https://builds.coreos.fedoraproject.org/streams/stable.json"
 
@@ -101,16 +100,14 @@ class FedoraRecipe(_FedoraFamily):
         "server-netinst": _Image("Server", "Server (Net Install)", "-netinst-"),
         "iot": _Image("IoT", "IoT"),
         "everything": _Image("Everything", "Everything (Net Install)"),
-        "iot-provisioner": _Image("IoT", "IoT Simplified Provisioner"),
         "coreos": _Image("CoreOS", "CoreOS"),
     }
     ARM64_FLAVORS = tuple(IMAGES)
 
     def fetch_download_info(self, flavor_id: str) -> DownloadInfo:
         edition, cpu = self.edition_for(flavor_id.lower())
-        kind = IOT_IMAGES.get(edition)
-        if kind:
-            return self._iot(kind, cpu.rpm)
+        if edition == "iot":
+            return self._iot(cpu.rpm)
         if edition == "coreos":
             return self._coreos(cpu.rpm)
         return super().fetch_download_info(flavor_id)
@@ -130,7 +127,7 @@ class FedoraRecipe(_FedoraFamily):
             raise ScrapeError(self.name, f"CoreOS {version} names an unexpected image ({filename})")
         return DownloadInfo(version=version, url=url, filename=filename, sha256=sha256)
 
-    def _iot(self, kind: str, arch: str) -> DownloadInfo:
+    def _iot(self, arch: str) -> DownloadInfo:
         session = self.get_session()
         try:
             r = session.get(IOT_TREE, timeout=15, headers=IOT_HEADERS)
@@ -150,10 +147,12 @@ class FedoraRecipe(_FedoraFamily):
 
         # IoT is rebuilt within a release and says so in its name
         # ("Fedora-IoT-ostree-45-20261031.0"); the newest compose is current.
-        pattern = re.compile(rf"Fedora-IoT-{kind}-{version}-(\d{{8}})\.(\d+)\.{arch}\.iso")
+        # The "provisioner" beside it is left out on purpose: it installs by
+        # itself, to a virtual machine's disk unless its command line is edited.
+        pattern = re.compile(rf"Fedora-IoT-ostree-{version}-(\d{{8}})\.(\d+)\.{arch}\.iso")
         builds = [m for m in (pattern.fullmatch(h.rsplit("/", 1)[-1]) for h in hrefs(r.text)) if m]
         if not builds:
-            raise ScrapeError(self.name, f"Fedora IoT {version} has no {arch} {kind} image")
+            raise ScrapeError(self.name, f"Fedora IoT {version} has no {arch} ostree image")
         build = max(builds, key=lambda m: (int(m.group(1)), int(m.group(2))))
         filename, compose = build.group(0), f"{build.group(1)}.{build.group(2)}"
         sha256 = published_sha256(session, f"{IOT_TREE}{folder}Fedora-IoT-{version}-{arch}-{compose}-CHECKSUM",

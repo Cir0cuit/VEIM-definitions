@@ -27,15 +27,17 @@ ways. One that is named differently has a rule of its own.
 import re
 from typing import Callable, Dict, List, Optional, Union
 
-from veim_definitions.common import ARM64, ARM64_SUFFIX, X86_64, IsoIdentity, clean_version
-from veim_definitions.registry import registry
+from veim_definitions.common import ARM64, ARM64_SUFFIX, X86_64, IsoIdentity, clean_version, with_point
+from veim_definitions.recipes import more_desktops, windows
+from veim_definitions.registry import CATALOG, registry
 
 
 Flavor = Union[str, Dict[str, str], Callable[[re.Match], str]]
 
 
 class _Rule:
-    def __init__(self, key: str, pattern: str, flavor: Flavor, version: str = "{v}"):
+    def __init__(self, key: str, pattern: str, flavor: Flavor,
+                 version: Union[str, Callable[[re.Match], str]] = "{v}"):
         self.key = key
         self.regex = re.compile(pattern, re.IGNORECASE)
         self.flavor = flavor
@@ -53,7 +55,8 @@ class _Rule:
             flavor = self.flavor
         if not flavor:
             return None
-        version = clean_version(self.version.format(**m.groupdict()))
+        version = clean_version(self.version(m) if callable(self.version)
+                                else self.version.format(**m.groupdict()))
         return IsoIdentity(self.key, flavor, version)
 
 
@@ -97,8 +100,8 @@ _RULES: List[_Rule] = [
     _Rule("fedora", r"Fedora-Server-(?P<f>dvd|netinst)-x86_64-(?P<v>\d+)-[\d.]+\.iso",
           {"dvd": "server", "netinst": "server-netinst"}),
     _Rule("fedora", r"Fedora-Everything-netinst-x86_64-(?P<v>\d+)-[\d.]+\.iso", "everything"),
-    _Rule("fedora", r"Fedora-IoT-(?P<f>ostree|provisioner)-(?P<v>\d+)-(?P<d>\d{8}\.\d+)\.x86_64\.iso",
-          {"ostree": "iot", "provisioner": "iot-provisioner"}, version="{v} ({d})"),
+    _Rule("fedora", r"Fedora-IoT-ostree-(?P<v>\d+)-(?P<d>\d{8}\.\d+)\.x86_64\.iso", "iot",
+          version="{v} ({d})"),
     _Rule("fedora", r"fedora-coreos-(?P<v>\d+\.\d{8}\.\d+\.\d+)-live-iso\.x86_64\.iso", "coreos"),
     _Rule("fedora_atomic", r"Fedora-(?P<f>Silverblue|Kinoite|Sericea|Onyx|COSMIC-Atomic)-ostree-x86_64"
                            r"-(?P<v>\d+)-[\d.]+\.iso",
@@ -257,6 +260,9 @@ _RULES: List[_Rule] = [
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-amd64\.iso", "installer"),
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-purple-amd64\.iso", "purple"),
     _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-installer-netinst-amd64\.iso", "netinst"),
+    _Rule("kali", r"kali-linux-(?P<v>\d{4}\.\d+[a-z]?)-(?P<f>live|installer-everything|live-everything)"
+                  r"-amd64\.iso", {"live": "live", "installer-everything": "everything",
+                                   "live-everything": "live-everything"}),
     _Rule("parrot", rf"Parrot-(?P<f>security|home)-{V}_amd64\.iso", _same("security", "home")),
     _Rule("parrot", rf"Parrot-spin-(?P<f>htb|hyprland|lxqt|mate)-{V}_amd64\.iso",
           _same("htb", "hyprland", "lxqt", "mate")),
@@ -359,19 +365,82 @@ _RULES: List[_Rule] = [
     _Rule("q4os", rf"q4os-{V}-x64(?P<f>-plasma|-tde|-trinity|-instcd)?\.r\d+\.iso",
           lambda m: {"": "plasma", "-plasma": "plasma", "-tde": "trinity", "-trinity": "trinity",
                      "-instcd": "instcd"}[(m.group("f") or "").lower()]),
+    _Rule("fydeos", r"FydeOS_for_PC_(?P<f>iris|apu|slim)_v(?P<v>\d+(?:\.\d+)*(?:-SP\d+)?)-io\.img",
+          _same("iris", "apu", "slim")),
+    _Rule("fydeos", r"FydeOS_for_You_Surface_(?P<f>Go\d?|Pro_\d(?:_Plus)?)_v(?P<v>\d+(?:\.\d+)*(?:-SP\d+)?)-io\.img",
+          lambda m: "surface-" + m.group("f").lower().replace("_plus", "plus").replace("_", "")),
+    _Rule("solus", r"Solus-(?P<f>Budgie|GNOME|Plasma|Xfce)-Release-(?P<v>\d{4}-\d{2}-\d{2})\.iso",
+          _same("budgie", "gnome", "plasma", "xfce")),
+    _Rule("ultramarine", r"ultramarine(?P<f>-gnome|-xfce|-niri)?-(?P<v>\d+)-live-anaconda-x86_64\.iso",
+          {"": "plasma", "-gnome": "gnome", "-xfce": "xfce", "-niri": "niri"}),
+    _Rule("deepin", rf"deepin-desktop-community-{V}-amd64\.iso", "desktop"),
+    _Rule("pardus", rf"Pardus-{V}-(?P<f>XFCE|GNOME|SERVER)-amd64\.iso", _same("xfce", "gnome", "server")),
+    _Rule("pureos", rf"pureos-(?P<r>\d+)-(?P<f>gnome|plasma)-live-{DATE8}_amd64\.iso",
+          _same("gnome", "plasma"), "{r} ({v})"),
+    # live-build calls everybody's image "<name>-amd64.hybrid.iso".
+    _Rule("bunsenlabs", rf"{more_desktops.BUNSENLABS}-\d+-(?P<v>\d{{6}})-amd64\.hybrid\.iso", "standard"),
+    _Rule("slax", r"slax-(?P<v>\d{4}\.\d+)-64bit-(?P<b>\d+)\.iso", "standard", "{v}-{b}"),
+    _Rule("anduinos", r"AnduinOS-(?P<v>\d+\.0\.\d+)-amd64\.iso", "lts"),
+    _Rule("anduinos", r"AnduinOS-(?P<v>\d+\.\d+\.\d+)-amd64\.iso", "latest"),
+    _Rule("chimera", rf"chimera-linux-x86_64-LIVE-{DATE8}-(?P<f>gnome|plasma|base)\.iso",
+          _same("gnome", "plasma", "base")),
+    _Rule("guix", rf"guix-system-install-{V}\.x86_64-linux\.iso", "standard"),
+    _Rule("ucs", r"UCS_(?P<v>\d+\.\d+-\d+)-amd64\.iso", "standard"),
+    _Rule("vanilla", rf"Vanilla-OS-(?P<r>\d+(?:\.\d+)*)-stable-amd64\.{DATE8}\.iso", "stable", lambda m: with_point(m.group("r"), m.group("v"))),
+    _Rule("minios", rf"minios-[a-z]+-[a-z]+-(?P<f>standard|toolbox|ultra|minimum)-amd64-{V}\.iso",
+          _same("standard", "toolbox", "ultra", "minimum")),
+    _Rule("chromeos_flex", r"chromeos_(?P<v>\d+(?:\.\d+)+)_reven_recovery_stable-channel_[A-Za-z0-9_-]+\.img", "stable"),
+    _Rule("steamos", r"steamdeck-(?:oobe-)?repair-(?P<d>\d{8}\.\d+)-(?P<v>\d+(?:\.\d+)+)\.img", "deck", "{v} ({d})"),
+    _Rule("opnsense", rf"OPNsense-{V}-dvd-amd64\.iso", "dvd"),
+    _Rule("foxclone", r"foxclone(?P<v>\d+(?:-\d+)?)[a-z]?-[a-z]+\.iso", "standard"),
+    _Rule("freedos", rf"FreeDOS-{V}-LiveCD\.iso", "live"),
+    _Rule("uefi_shell", r"UEFI-Shell-[\d.]+-(?P<v>\d{2}H\d)-RELEASE\.iso", "release", lambda m: m.group("v").upper()),
+    _Rule("batocera", rf"batocera-x86_64-{V}-(?P<d>\d{{8}})\.img", "standard", lambda m: with_point(m.group("v"), m.group("d"))),
+    # 12.90 and up are betas.
+    _Rule("libreelec", r"LibreELEC-Generic\.x86_64-(?P<v>\d+\.[1-8]?\d\.\d+)\.img", "generic"),
+    _Rule("truenas", rf"TrueNAS(?:-SCALE)?-{V}\.iso", "community"),
+    _Rule("openmediavault", rf"openmediavault_{V}-amd64\.iso", "standard"),
+    _Rule("ghostbsd", r"GhostBSD-(?P<v>\d+\.\d+[.-]R\d+\.\d+p\d+)(?P<f>-XFCE)?\.iso",
+          lambda m: "xfce" if m.group("f") else "mate"),
+    _Rule("hirens", rf"HBCD_PE_x64_v{V}\.iso", "pe"),
+    _Rule("finnix", r"finnix-(?P<v>\d+)\.iso", "standard"),
+    _Rule("memtest86", r"memtest86-(?P<v>\d+\.\d+)-build(?P<b>\d+)\.iso", "free", "{v} (Build {b})"),
+    # As Microsoft's page names it: Win11_26H2_English_x64.iso, "v2" for a
+    # refresh, and as VEIM does, with the start of its checksum. And as it is named for subscribers, with a month's updates in it.
+    _Rule("windows11", r"Win11_(?P<v>\d\dH\d)_(?P<f>[A-Za-z_]+)_(?P<cpu>x64|Arm64)(?:v\d|_[0-9a-f]{8})?\.iso",
+          windows.flavor_named, windows.version_named),
+    _Rule("windows11", r"(?P<f>[a-z]{2}-[a-z]{2})_windows_11_consumer_editions_version_(?P<v>\d\dh\d)_"
+                       r"(?:updated_[a-z]+_\d{4}_)?(?P<cpu>x64|arm64)_dvd_[0-9a-f]+\.iso",
+          windows.flavor_named, windows.version_named),
+    _Rule("windows10", r"Win10_(?P<v>\d\dH\d)_(?P<f>[A-Za-z_]+)_(?P<cpu>x64)(?:v\d|_[0-9a-f]{8})?\.iso",
+          windows.flavor_named, windows.version_named),
+    _Rule("windows10", r"(?P<f>[a-z]{2}-[a-z]{2})_windows_10_consumer_editions_version_(?P<v>\d\dh\d)_"
+                       r"(?:updated_[a-z]+_\d{4}_)?(?P<cpu>x64)_dvd_[0-9a-f]+\.iso",
+          windows.flavor_named, windows.version_named),
+    *[_Rule(key, rf"Win{w}_(?P<v>\d\dH\d)_(?P<b>\d{{5}}\.\d+)_{kind}_(?P<f>[a-z]{{2}}-[a-z]{{2}})_(?P<cpu>x64|arm64)\.iso",
+            windows.flavor_named, windows.version_made)
+      for w in ("11", "10") for key, kind in ((f"windows{w}", "Consumer"), (f"windows{w}_business", "Business"))],
+    _Rule("windows_server", rf"{windows.BUILD}\.\w+_SERVER_EVAL_x64FRE_en-us(?:_\d)?\.iso", windows.server_named),
+    _Rule("windows_server", rf"windows-server-(?P<f>\d{{4}})-evaluation-{DATE8}\.iso",
+          lambda m: m.group("f") if m.group("f") in ("2025", "2022", "2019") else "", windows.undated_server),
+    _Rule("windows11", r"Windows11_Client_(?P<cpu>x64|arm64)_(?P<f>[a-z]{2}-[a-z]{2})_(?P<v>\d{5})_\d+\.iso",
+          windows.flavor_built, windows.version_built),
 ]
 
 
+# Every edition there is, also those this VEIM cannot fetch: it does not adopt
+# them, but one a newer VEIM has adopted on the drive stays in the inventory.
+_ALL = [cls() for cls in CATALOG]
+_EDITIONS = {(r.key, f.id) for r in _ALL for f in r.x86_flavors() + r.arm64_flavors()}
 # The editions for ARM64 there are, as (key, flavor id).
-_ARM64_EDITIONS = {(r.key, f.id) for r in registry.get_all_recipes() for f in r.arm64_flavors()}
+_ARM64_EDITIONS = {(r.key, f.id) for r in _ALL for f in r.arm64_flavors()}
 
 
 def identify(filename: str) -> Optional[IsoIdentity]:
     """What `filename` is, if it is named exactly like an official download."""
     for rule in _RULES:
         found = rule.match(filename)
-        if found and (not found.flavor_id.endswith(ARM64_SUFFIX)
-                      or (found.key, found.flavor_id) in _ARM64_EDITIONS):
+        if found and (found.key, found.flavor_id) in _EDITIONS:
             return found
     for arm, x86 in zip(ARM64, X86_64):
         as_x86 = re.sub(re.escape(arm), x86, filename, flags=re.IGNORECASE)
@@ -385,18 +454,23 @@ def identify(filename: str) -> Optional[IsoIdentity]:
 
 
 def known_flavors() -> Dict[str, set]:
-    """Recipe key -> flavor ids these rules can produce. For the tests, which
-    hold this table to the registry."""
+    """Recipe key -> flavor ids these rules can produce, without those this
+    VEIM cannot fetch. For the tests, which hold this table to the registry."""
     out: Dict[str, set] = {}
+    beyond = _EDITIONS - {(r.key, f.id) for r in registry.get_all_recipes() for f in r.get_flavors()}
+    hidden = {cls.key for cls in CATALOG} - {r.key for r in registry.get_all_recipes()}
     for rule in _RULES:
+        if rule.key in hidden:
+            continue
         if isinstance(rule.flavor, str):
             flavors = {rule.flavor}
         elif isinstance(rule.flavor, dict):
             flavors = set(rule.flavor.values())
         else:
             flavors = set()
+        flavors = {f for f in flavors if (rule.key, f) not in beyond}
         out.setdefault(rule.key, set()).update(
-            f for f in flavors if not f.endswith(ARM64_SUFFIX) or (rule.key, f) in _ARM64_EDITIONS)
+            f for f in flavors if not f.endswith(ARM64_SUFFIX) or (rule.key, f) in _ARM64_EDITIONS - beyond)
         out[rule.key].update(f + ARM64_SUFFIX for f in flavors
-                             if (rule.key, f + ARM64_SUFFIX) in _ARM64_EDITIONS)
+                             if (rule.key, f + ARM64_SUFFIX) in _ARM64_EDITIONS - beyond)
     return out

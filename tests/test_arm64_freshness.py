@@ -72,7 +72,7 @@ def _for_arm64(key, case):
 
 
 # Entries whose ARM64 images are found another way, with Cases of their own below.
-OWN_CASES = {"memtest"}
+OWN_CASES = {"memtest", "windows11", "windows10"}
 
 
 def _twins():
